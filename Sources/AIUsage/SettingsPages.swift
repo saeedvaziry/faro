@@ -36,6 +36,16 @@ struct SettingsPages: View {
             SwitchRow(title: "Alert when a tool will run out", isOn: Binding(
                 get: { store.preferences.alerts }, set: { store.setAlerts($0) }))
             Divider()
+            CardRow("Alert at") {
+                Picker("Alert at", selection: Binding(
+                    get: { store.preferences.alertAt }, set: { store.setAlertAt($0) })) {
+                    Text("Never").tag(Int?.none)
+                    ForEach([50, 75, 80, 90, 95], id: \.self) { used in
+                        Text(store.preferences.remaining ? "\(100 - used)% left" : "\(used)% used").tag(Int?.some(used))
+                    }
+                }.labelsHidden().frame(width: 124)
+            }
+            Divider()
             CardRow("Refresh") {
                 Picker("Refresh", selection: $store.preferences.minutes) {
                     Text("Manually").tag(0)
@@ -142,17 +152,17 @@ struct SettingsPages: View {
 
         SectionHeading(title: "Alerts")
         Card {
-            CardRow("Pace alerts") {
-                if !store.preferences.alerts {
+            CardRow("Alerts") {
+                if !store.alertsOn {
                     Text("Off in Settings").font(.system(size: 12)).foregroundStyle(.secondary)
                 }
-                Toggle("Pace alerts", isOn: Binding(
-                    get: { store.preferences.alerts && !store.preferences.mutedAlerts.contains(p.id) },
+                Toggle("Alerts", isOn: Binding(
+                    get: { store.alertsOn && !store.preferences.mutedAlerts.contains(p.id) },
                     set: { on in
                         if on { store.preferences.mutedAlerts.remove(p.id) }
                         else { store.preferences.mutedAlerts.insert(p.id) }
                     }))
-                .labelsHidden().toggleStyle(AccentSwitch()).disabled(!store.preferences.alerts)
+                .labelsHidden().toggleStyle(AccentSwitch()).disabled(!store.alertsOn)
             }
         }
     }

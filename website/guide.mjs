@@ -114,7 +114,8 @@ export function guide() {
    ],
  ])}
  <p>Bar projects the average rate of use so far. It needs a window length and a future refill time, and waits until at least 5% of the window has elapsed before estimating when you’ll run out.</p>
- <p>Turn on <strong>Alert when a tool will run out</strong> in Settings and allow notifications in macOS. To mute one provider, open its settings and turn off <strong>Pace alerts</strong>. A red bar alone doesn’t trigger an alert. Bar needs a forecast that falls before the refill.</p>
+ <p>Turn on <strong>Alert when a tool will run out</strong> in Settings and allow notifications in macOS. A red bar alone doesn’t trigger this alert. Bar needs a forecast that falls before the refill.</p>
+ <p>To hear about a fixed level instead, or as well, choose a percentage in <strong>Alert at</strong>. Bar alerts once when a limit reaches it, and again only after the limit drops below it, usually at the refill. To mute one provider, open its settings and turn off <strong>Alerts</strong>.</p>
  <a class="text-link" href="/#tour">Experiment with the pace meter ${i('next')}</a>`,
     ],
     [

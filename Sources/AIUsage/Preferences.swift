@@ -42,6 +42,8 @@ struct Preferences: Codable {
     var remaining = true
     var paceColors = true
     var alerts = false
+    /// Alert when a limit reaches this percentage used. Nil: off.
+    var alertAt: Int?
     var mutedAlerts: Set<String> = []
     var minutes = 15
     var shortcut: Shortcut? = .standard
@@ -53,7 +55,7 @@ struct Preferences: Codable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case order, disabled, menuBar, overview, menuBarIcons, remaining, paceColors, alerts, mutedAlerts
+        case order, disabled, menuBar, overview, menuBarIcons, remaining, paceColors, alerts, alertAt, mutedAlerts
         case minutes, shortcut, trustedScripts
         // Earlier versions: a single menu bar choice per provider, and providers hidden from the menu.
         case bar, hidden
@@ -85,6 +87,7 @@ struct Preferences: Codable {
         remaining = try c.decodeIfPresent(Bool.self, forKey: .remaining) ?? d.remaining
         paceColors = try c.decodeIfPresent(Bool.self, forKey: .paceColors) ?? d.paceColors
         alerts = try c.decodeIfPresent(Bool.self, forKey: .alerts) ?? d.alerts
+        alertAt = try c.decodeIfPresent(Int.self, forKey: .alertAt)
         mutedAlerts = try c.decodeIfPresent(Set<String>.self, forKey: .mutedAlerts) ?? d.mutedAlerts
         minutes = try c.decodeIfPresent(Int.self, forKey: .minutes) ?? d.minutes
         shortcut = c.contains(.shortcut) ? try c.decodeIfPresent(Shortcut.self, forKey: .shortcut) : d.shortcut
@@ -108,6 +111,7 @@ struct Preferences: Codable {
         try c.encode(remaining, forKey: .remaining)
         try c.encode(paceColors, forKey: .paceColors)
         try c.encode(alerts, forKey: .alerts)
+        try c.encodeIfPresent(alertAt, forKey: .alertAt)
         try c.encode(mutedAlerts, forKey: .mutedAlerts)
         try c.encode(minutes, forKey: .minutes)
         try c.encode(shortcut, forKey: .shortcut)

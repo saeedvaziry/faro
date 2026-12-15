@@ -183,36 +183,72 @@ struct Reading {
     // Notifications need a bundled app; a bare `swift run` binary has no bundle identifier.
     private var canNotify: Bool { Bundle.main.bundleIdentifier != nil }
 
+    var alertsOn: Bool { preferences.alerts || preferences.alertAt != nil }
+
     func setAlerts(_ on: Bool) {
         alertError = nil
         guard on else { preferences.alerts = false; return }
+        authorize { self.preferences.alerts = true }
+    }
+
+    /// Alert when a limit reaches this percentage used, or never.
+    func setAlertAt(_ used: Int?) {
+        alertError = nil
+        guard let used else { preferences.alertAt = nil; return }
+        authorize { self.preferences.alertAt = used }
+    }
+
+    private func authorize(then apply: @escaping @MainActor () -> Void) {
         guard canNotify else { alertError = "Alerts need the built app. Run it with Scripts/build.sh."; return }
         Task {
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-            if granted { preferences.alerts = true }
+            if granted { apply() }
             else { alertError = "Allow notifications for \(AppInfo.name) in System Settings › Notifications." }
         }
     }
 
-    /// Notifies once per window and pace state when a tool will run out before it refills.
+    /// Notifies once per window and pace state when a tool will run out before it refills, and
+    /// once when a limit reaches the chosen percentage, until it drops back below it.
     private func alert(_ p: Provider, usage: Usage) {
-        guard preferences.alerts, !preferences.mutedAlerts.contains(p.id), canNotify else { return }
+        guard alertsOn, !preferences.mutedAlerts.contains(p.id), canNotify else { return }
         let now = Date()
         for limit in usage.limits {
             let meter = Meter(limit, preferences: preferences, now: now)
-            guard meter.overPace, let end = meter.pace.runsOut, let refill = meter.pace.refills else { continue }
-            let key = "\(p.id)|\(limit.id)|\(Int(refill.timeIntervalSince1970 / 600))|\(meter.pace.state.rawValue)"
-            guard alerted.insert(key).inserted else { continue }
-            let content = UNMutableNotificationContent()
-            if end <= now {
-                content.title = "\(p.name) reached a limit"
-                content.body = "\(meter.noun.prefix(1).uppercased() + meter.noun.dropFirst()) refills \(When.text(refill, now: now))."
-            } else {
-                content.title = "\(p.name) runs out \(When.text(end, now: now))"
-                content.body = "At this pace, \(meter.noun) runs out \(When.duration(refill.timeIntervalSince(end))) before it refills."
+            let noun = meter.noun.prefix(1).uppercased() + meter.noun.dropFirst()
+            var notified = false
+            if preferences.alerts, meter.overPace, let end = meter.pace.runsOut, let refill = meter.pace.refills {
+                let key = "\(p.id)|\(limit.id)|\(Int(refill.timeIntervalSince1970 / 600))|\(meter.pace.state.rawValue)"
+                if alerted.insert(key).inserted {
+                    let content = UNMutableNotificationContent()
+                    if end <= now {
+                        content.title = "\(p.name) reached a limit"
+                        content.body = "\(noun) refills \(When.text(refill, now: now))."
+                    } else {
+                        content.title = "\(p.name) runs out \(When.text(end, now: now))"
+                        content.body = "At this pace, \(meter.noun) runs out \(When.duration(refill.timeIntervalSince(end))) before it refills."
+                    }
+                    notify(key, content)
+                    notified = true
+                }
             }
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+            if let level = preferences.alertAt {
+                let key = "\(p.id)|\(limit.id)|at\(level)"
+                if limit.used < Double(level) {
+                    alerted.remove(key)
+                } else if alerted.insert(key).inserted, !notified {
+                    // A pace alert for this limit just went out and says more; this one stays quiet.
+                    let content = UNMutableNotificationContent()
+                    content.title = meter.remaining ? "\(p.name) has \(meter.percent)% left" : "\(p.name) used \(meter.percent)%"
+                    let refills = meter.refills(now: now)
+                    content.body = refills == "—" ? "\(noun)." : "\(noun) refills \(refills)."
+                    notify(key, content)
+                }
+            }
         }
+    }
+
+    private func notify(_ id: String, _ content: UNMutableNotificationContent) {
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
     func push(_ page: Page) {

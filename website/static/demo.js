@@ -80,7 +80,7 @@
           0,
         ),
       ],
-      prefs: { left: false, colors: true, icons: true, alerts: false, minutes: 15, shortcut: standard },
+      prefs: { left: false, colors: true, icons: true, alerts: false, alertAt: 0, minutes: 15, shortcut: standard },
       script: 'empty',
       toolName: '',
       fresh: false,
@@ -218,6 +218,7 @@
     const p = state.prefs
     const general = `<div class="option">Percentages <div class="segment">${['Used', 'Left'].map((v, n) => `<button aria-pressed="${p.left === !!n}" data-do="${v}">${v}</button>`).join('')}</div></div>
      ${toggle('colors', 'Color bars by pace')}${toggle('alerts', 'Alert when a tool will run out')}
+     <label class="option">Alert at<select aria-label="Alert at" data-pref="alertAt">${[0, 50, 75, 80, 90, 95].map((u) => `<option value="${u}" ${p.alertAt === u ? 'selected' : ''}>${!u ? 'Never' : p.left ? 100 - u + '% left' : u + '% used'}</option>`).join('')}</select></label>
      <label class="option">Refresh<select aria-label="Refresh interval" data-pref="minutes">${[0, 5, 15, 30, 60].map((m) => `<option value="${m}" ${p.minutes === m ? 'selected' : ''}>${m ? 'Every ' + m + ' min' : 'Manually'}</option>`).join('')}</select></label>
      <div class="option">Open menu <div class="shortcuts">${p.shortcut && !recording ? '<button data-do="clear" class="remove-key" aria-label="Remove shortcut">×</button>' : ''}
      <button class="small-btn" data-do="record">${recording ? 'Press keys…' : p.shortcut?.label || 'Record'}</button></div></div>`
@@ -258,7 +259,8 @@
       ${choice('pin', 'menu bar')}${choice('shown', 'overview')}</div>`
       })
       .join('')
-    const alert = `<div class="option">Pace alerts${state.prefs.alerts ? '' : '<span class="opt-right">Off in Settings</span>'}${control('Pace alerts', 'mute', state.prefs.alerts && t.alerts, state.prefs.alerts ? '' : 'disabled')}</div>`
+    const on = state.prefs.alerts || state.prefs.alertAt > 0
+    const alert = `<div class="option">Alerts${on ? '' : '<span class="opt-right">Off in Settings</span>'}${control('Alerts', 'mute', on && t.alerts, on ? '' : 'disabled')}</div>`
     return (
       heading(t.name, false, false, true) +
       `<div class="rows">
@@ -586,6 +588,11 @@
     if (e.target.dataset.pref === 'minutes') {
       state.prefs.minutes = Number(e.target.value)
       status('Preview interval changed. Checks are simulated.')
+    }
+    if (e.target.dataset.pref === 'alertAt') {
+      state.prefs.alertAt = Number(e.target.value)
+      if (state.prefs.alertAt) status('Preview only. No notifications will be sent.')
+      render('keep')
     }
   })
   panel.addEventListener('contextmenu', (e) => {
