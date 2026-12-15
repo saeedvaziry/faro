@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Bar lighthouse</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0b3470"/>
+      <stop offset=".18" stop-color="#072655"/>
+      <stop offset=".48" stop-color="#075083"/>
+      <stop offset="1" stop-color="#26c7c9"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffce64"/>
+      <stop offset=".27" stop-color="#ffbc5f" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#ffcb64" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#f97316"/>
+      <stop offset=".55" stop-color="#ffcd33"/>
+      <stop offset="1" stop-color="#ed731f"/>
+    </linearGradient>
+    <linearGradient id="ledge" x2="0.05" y2="1">
+      <stop stop-color="#3b6895"/>
+      <stop offset=".48" stop-color="#1b4264"/>
+      <stop offset="1" stop-color="#172845"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="white"/>
+      <stop offset=".38" stop-color="#ffffd5"/>
+      <stop offset="1" stop-color="#ffed65" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray">
+      <stop stop-color="#fff5a8" stop-opacity="0"/>
+      <stop offset=".39" stop-color="#ffe17f"/>
+      <stop offset=".61" stop-color="#ffe17f"/>
+      <stop offset="1" stop-color="#fff5a8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ivory">
+      <stop stop-color="#aaddff"/>
+      <stop offset=".21" stop-color="#fffcf0"/>
+      <stop offset=".45" stop-color="#fff9de"/>
+      <stop offset=".69" stop-color="#f8dca8"/>
+      <stop offset=".7" stop-color="#9ac8de"/>
+      <stop offset="1" stop-color="#4c87b6"/>
+    </linearGradient>
+    <linearGradient id="coral">
+      <stop stop-color="#f34429"/>
+      <stop offset=".24" stop-color="#ff8250"/>
+      <stop offset=".57" stop-color="#ff5127"/>
+      <stop offset=".69" stop-color="#ed3723"/>
+      <stop offset=".7" stop-color="#bf2636"/>
+      <stop offset="1" stop-color="#8f1b3c"/>
+    </linearGradient>
+    <linearGradient id="foam" x1="0" y1="0" x2=".2" y2="1">
+      <stop stop-color="#abfff1"/>
+      <stop offset=".32" stop-color="#41e1d6"/>
+      <stop offset="1" stop-color="#018da9"/>
+    </linearGradient>
+    <linearGradient id="wave" x1=".2" x2=".85" y2=".6">
+      <stop stop-color="#06497a"/>
+      <stop offset=".66" stop-color="#008eae"/>
+      <stop offset="1" stop-color="#1fd2cb"/>
+    </linearGradient>
+    <linearGradient id="deep" x2=".1" y2="1">
+      <stop stop-color="#096889"/>
+      <stop offset="1" stop-color="#041f4b"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".25" y2="1">
+      <stop stop-color="white" stop-opacity=".46"/>
+      <stop offset=".53" stop-color="white" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#0b153c" stop-opacity=".46"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="86" y="86" width="852" height="852" rx="192"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="86" y="86" width="852" height="852" fill="url(#sky)"/>
+    <path fill="#f3ffff" d="M296 162 Q300 199 332 203 Q300 207 296 244 Q292 207 260 203 Q292 199 296 162 M738 191 Q741 215 765 218 Q741 221 738 245 Q735 221 711 218 Q735 215 738 191"/>
+    <circle cx="812" cy="169" r="7" fill="#c6f7ff"/>
+    <circle cx="193" cy="246" r="9" fill="#9ce7ff"/>
+    <circle cx="512" cy="377" r="295" fill="url(#glow)"/>
+    <path fill="url(#ray)" d="M72 256 512 359 952 256V510L512 389 72 510Z"/>
+    <path fill="#0d6087" d="M86 546 Q194 506 357 624 T723 594 Q852 504 938 534 V859 H86Z"/>
+    <path fill="#073b65" d="M86 608 C276 660 459 468 718 624 Q844 684 938 621 V856 H86Z"/>
+    <!-- A tapered tower with a painted band and shaded right face. -->
+    <path fill="url(#ivory)" d="M415 430H609L666 782H358Z"/>
+    <path fill="url(#coral)" d="M401 517 Q512 502 623 517 L640 620 Q512 605 384 620Z"/>
+    <path fill="#18324a" fill-opacity=".29" d="M412 447H612L619 486 Q512 470 405 486Z"/>
+    <rect fill="#143254" x="486" y="633" width="52" height="93" rx="26"/>
+    <circle cx="512" cy="205" r="26" fill="#ffb258"/>
+    <path fill="#142842" d="M393 298H631V432H393Z"/>
+    <path fill="url(#glass)" d="M416 307H608V423H416Z"/>
+    <path fill="#ffea6e" d="M449 307H575V423H449Z"/>
+    <ellipse cx="512" cy="365" rx="148" ry="122" fill="url(#flare)"/>
+    <circle cx="512" cy="365" r="37" fill="#ffffef"/>
+    <path fill="url(#coral)" d="M384 307 Q373 305 378 292 Q423 236 512 207 Q601 236 646 292 Q651 305 640 307Z"/>
+    <rect x="365" y="291" width="294" height="30" rx="15" fill="url(#ledge)"/>
+    <path fill="#082442" d="M362 429H662L618 472H406Z"/>
+    <rect x="343" y="410" width="338" height="41" rx="20.5" fill="url(#ledge)"/>
+    <rect x="343" y="406" width="338" height="13" rx="6.5" fill="#fff0b0"/>
+    <!-- Three overlapping swells. -->
+    <path fill="url(#foam)" d="M86 638 C354 526 487 809 780 672 Q890 613 938 626 V938H86Z"/>
+    <path fill="#d5fff3" d="M86 638 C354 526 487 809 780 672 C473 840 336 557 86 679Z"/>
+    <path fill="url(#wave)" d="M86 700 C408 892 656 477 938 628 V942H86Z"/>
+    <path fill="#8affeb" d="M375 751 C606 686 765 530 938 628 V664 C761 553 608 701 375 751Z"/>
+    <path fill="#25d3cd" d="M86 758 C353 578 559 943 938 721 V950H86Z"/>
+    <path fill="url(#deep)" d="M86 803 C348 616 564 953 938 721 V952H86Z"/>
+    <rect x="90" y="90" width="844" height="844" rx="188" fill="none" stroke="url(#rim)" stroke-width="8"/>
+  </g>
+</svg>

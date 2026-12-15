@@ -72,7 +72,9 @@ struct MenuRoot: View {
             }
         }
         .font(.system(size: 14, weight: .semibold)).lineLimit(1)
-        .padding(.trailing, 2)
+        // Icon buttons are wider than their glyphs; this puts the last glyph's
+        // edge on the content edge, like the trailing controls in the rows below.
+        .padding(.trailing, Theme.pad - 6)
     }
 
     private func title(_ page: Page) -> String {

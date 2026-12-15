@@ -10,6 +10,13 @@ enum Theme {
     static let footer: CGFloat = 35
     /// Every text edge in rows, headings and groups sits this far in from the panel inset.
     static let pad: CGFloat = 10
+    /// Space between the parts of a row or heading, and between trailing columns.
+    static let gap: CGFloat = 8
+    /// The least height of a card row; a row with a subtitle grows past it.
+    static let row: CGFloat = 32
+    /// Width of a trailing column (a switch under a column title). Content in it
+    /// sits at its trailing edge, so the last column ends where every row ends.
+    static let column: CGFloat = 56
     static let maxHeight: CGFloat = 680
 
     static let fill = Color.primary.opacity(0.045)
@@ -181,19 +188,44 @@ struct Chip: View {
     }
 }
 
-struct SectionHeading: View {
+/// The small title above a card. Trailing content (a detail, column titles) ends
+/// at the same edge as the rows below it.
+struct SectionHeading<Trailing: View>: View {
     let title: String
-    var detail = ""
     var first = false
+    @ViewBuilder var trailing: Trailing
+    init(title: String, first: Bool = false, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.first = first
+        self.trailing = trailing()
+    }
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.gap) {
             Text(title).fontWeight(.medium)
-            Spacer()
-            Text(detail)
+            Spacer(minLength: 0)
+            trailing
         }
         .font(.system(size: 11)).foregroundStyle(.secondary)
         .padding(.horizontal, Theme.pad).padding(.top, first ? 0 : 10).padding(.bottom, 3)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension SectionHeading where Trailing == Text {
+    init(title: String, detail: String = "", first: Bool = false) {
+        self.init(title: title, first: first) { Text(detail) }
+    }
+}
+
+/// A note under a card or a control: small, secondary, at the row text edge.
+struct Caption: View {
+    let text: String
+    var top: CGFloat = 6
+    init(_ text: String, top: CGFloat = 6) { self.text = text; self.top = top }
+    var body: some View {
+        Text(text).font(.system(size: 11)).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Theme.pad).padding(.top, top)
     }
 }
 
@@ -208,21 +240,53 @@ struct Card<Content: View>: View {
     }
 }
 
+/// The one row layout for every card: optional icon, title and subtitle, then
+/// trailing content ending at the card's edge. Same height, font and spacing everywhere.
 struct CardRow<Trailing: View>: View {
     let title: String
+    var subtitle: String?
+    var provider: Provider?
     @ViewBuilder var trailing: Trailing
-    init(_ title: String, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, subtitle: String? = nil, provider: Provider? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
         self.title = title
+        self.subtitle = subtitle
+        self.provider = provider
         self.trailing = trailing()
     }
     var body: some View {
-        HStack(spacing: 10) {
-            Text(title).lineLimit(1)
-            Spacer(minLength: 8)
+        HStack(spacing: Theme.gap) {
+            if let provider { ProviderTile(provider: provider, size: 20) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).lineLimit(1)
+                if let subtitle {
+                    Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: Theme.gap)
             trailing
         }
-        .font(.system(size: 13)).frame(minHeight: 32)
+        .font(.system(size: 13)).padding(.vertical, 5).frame(minHeight: Theme.row)
     }
+}
+
+/// A switch in a trailing column, under a column title in the heading.
+struct ColumnSwitch: View {
+    let label: String
+    @Binding var isOn: Bool
+    init(_ label: String, isOn: Binding<Bool>) { self.label = label; _isOn = isOn }
+    var body: some View {
+        Toggle(label, isOn: $isOn).labelsHidden().toggleStyle(AccentSwitch())
+            .frame(width: Theme.column, alignment: .trailing)
+    }
+}
+
+/// A column title for a heading, over a `ColumnSwitch`.
+struct ColumnTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).lineLimit(1).frame(width: Theme.column, alignment: .trailing) }
 }
 
 struct SwitchRow: View {

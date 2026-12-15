@@ -9,21 +9,29 @@ struct ProviderDetails: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
-            VStack(alignment: .leading, spacing: 6) {
-                if confirming { confirmation } else { details(now: context.date) }
+            VStack(alignment: .leading, spacing: 0) {
+                if confirming {
+                    VStack(alignment: .leading, spacing: 6) { confirmation }
+                } else {
+                    details(now: context.date)
+                }
             }
         }
     }
 
+    /// Cards and notices stacked 6 apart, then the options heading and card with
+    /// the same spacing as on the settings pages.
     @ViewBuilder private func details(now: Date) -> some View {
-        if let usage = reading.usage {
-            if let urgent = usage.mostUrgent(at: now) { forecast(Meter(urgent, preferences: store.preferences, now: now), now: now) }
-            ForEach(usage.limits) { limit in window(Meter(limit, preferences: store.preferences, now: now), now: now) }
-        } else if reading.busy {
-            Notice(symbol: "hourglass", title: "Reading \(provider.cli)…", message: "This takes a few seconds.")
+        VStack(alignment: .leading, spacing: 6) {
+            if let usage = reading.usage {
+                if let urgent = usage.mostUrgent(at: now) { forecast(Meter(urgent, preferences: store.preferences, now: now), now: now) }
+                ForEach(usage.limits) { limit in window(Meter(limit, preferences: store.preferences, now: now), now: now) }
+            } else if reading.busy {
+                Notice(symbol: "hourglass", title: "Reading \(provider.cli)…", message: "This takes a few seconds.")
+            }
+            if let message = reading.resetMessage { Notice(symbol: "arrow.counterclockwise", title: message) }
+            if let issue = reading.issue { problem(issue) }
         }
-        if let message = reading.resetMessage { Notice(symbol: "arrow.counterclockwise", title: message) }
-        if let issue = reading.issue { problem(issue) }
 
         SectionHeading(title: "Options")
         Card {
@@ -106,8 +114,7 @@ struct ProviderDetails: View {
         if issue == UsageError.folderPrompt.message {
             Notice(symbol: "exclamationmark.circle", title: issue,
                    message: "Run \(provider.cli) from the folder below to review the prompt, then refresh.")
-            Text(store.client.directory.path).font(.system(size: 11)).foregroundStyle(.secondary)
-                .textSelection(.enabled).padding(.horizontal, Theme.pad)
+            Caption(store.client.directory.path, top: 0).textSelection(.enabled)
         } else if issue.hasSuffix("not found") {
             Notice(symbol: "exclamationmark.circle", title: "\(provider.cli) isn’t installed.",
                    message: "Install it, sign in using the CLI, then refresh.")

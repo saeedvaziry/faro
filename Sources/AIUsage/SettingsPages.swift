@@ -60,10 +60,7 @@ struct SettingsPages: View {
             SwitchRow(title: "Show icons", isOn: $store.preferences.menuBarIcons)
         }
 
-        if let message = store.shortcutError ?? store.alertError {
-            Text(message).font(.system(size: 11)).foregroundStyle(.secondary)
-                .padding(.horizontal, Theme.pad).padding(.top, 6)
-        }
+        if let message = store.shortcutError ?? store.alertError { Caption(message) }
 
         SectionHeading(title: "Providers", detail: "Drag to reorder")
         Card {
@@ -76,22 +73,18 @@ struct SettingsPages: View {
 
     /// Icon, name, where it shows, chevron, switch: the trailing parts end at one edge in every row.
     private func providerRow(_ p: Provider) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.gap) {
             Button { store.push(.provider(p.id)) } label: {
-                HStack(spacing: 8) {
-                    ProviderTile(provider: p, size: 20)
-                    Text(p.name).lineLimit(1).layoutPriority(1)
-                    Spacer(minLength: 8)
+                CardRow(p.name, provider: p) {
                     Text(summary(p)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     Chevron()
                 }
-                .frame(minHeight: 32).contentShape(.rect)
+                .contentShape(.rect)
             }.buttonStyle(.plain).help("Choose what \(p.name) shows")
             Toggle("Use \(p.name)", isOn: Binding(get: { !store.preferences.disabled.contains(p.id) },
                                                  set: { store.setEnabled($0, p) }))
                 .labelsHidden().toggleStyle(AccentSwitch())
         }
-        .font(.system(size: 13))
         .background(dragging == p.id ? Theme.fill : .clear)
         .onDrag {
             dragging = p.id
@@ -117,37 +110,21 @@ struct SettingsPages: View {
     @ViewBuilder private func providerSettings(_ p: Provider) -> some View {
         let usage = store.readings[p.id]?.usage
         let ids = [Slot.urgent] + (usage?.limits.map(\.id) ?? [])
-        HStack {
-            Text("Window").fontWeight(.medium)
-            Spacer()
-            Text("Menu bar").frame(width: 56)
-            Text("Overview").frame(width: 56)
+        SectionHeading(title: "Window", first: true) {
+            ColumnTitle("Menu bar")
+            ColumnTitle("Overview")
         }
-        .font(.system(size: 11)).foregroundStyle(.secondary)
-        .padding(.horizontal, Theme.pad * 2).padding(.bottom, 3)
         Card {
             ForEach(ids, id: \.self) { id in
                 if id != ids.first { Divider() }
-                HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(Slot.title(id, in: usage)).lineLimit(1)
-                        if id == Slot.urgent {
-                            Text("Follows the tightest window").font(.system(size: 11)).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    Toggle("\(Slot.title(id, in: usage)) in menu bar", isOn: store.showing(p.id, id, in: .menuBar))
-                        .labelsHidden().toggleStyle(AccentSwitch()).frame(width: 56)
-                    Toggle("\(Slot.title(id, in: usage)) in overview", isOn: store.showing(p.id, id, in: .overview))
-                        .labelsHidden().toggleStyle(AccentSwitch()).frame(width: 56)
+                let title = Slot.title(id, in: usage)
+                CardRow(title, subtitle: id == Slot.urgent ? "Follows the tightest window" : nil) {
+                    ColumnSwitch("\(title) in menu bar", isOn: store.showing(p.id, id, in: .menuBar))
+                    ColumnSwitch("\(title) in overview", isOn: store.showing(p.id, id, in: .overview))
                 }
-                .font(.system(size: 13)).frame(minHeight: 36)
             }
         }
-        if usage == nil {
-            Text("\(p.name)’s other windows appear here after its first reading.")
-                .font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, Theme.pad).padding(.top, 6)
-        }
+        if usage == nil { Caption("\(p.name)’s other windows appear here after its first reading.") }
 
         SectionHeading(title: "Alerts")
         Card {
@@ -167,17 +144,13 @@ struct SettingsPages: View {
     }
 
     @ViewBuilder private var scripts: some View {
-        Text("Add a .lua file to the providers folder, then reload. Enable only scripts you trust: they can run commands as you.")
-            .font(.system(size: 12)).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.pad)
+        Caption("Add a .lua file to the providers folder, then reload. Enable only scripts you trust: they can run commands as you.", top: 0)
         HStack {
             Button("Open folder", systemImage: "folder") { NSWorkspace.shared.open(store.scripts) }
             Spacer()
             Button("Reload", systemImage: "arrow.clockwise") { review = nil; store.reload() }.disabled(store.busy)
         }.controlSize(.small).padding(.horizontal, Theme.pad).padding(.top, 8)
-        ForEach(store.catalog.issues, id: \.self) {
-            Text($0).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, Theme.pad).padding(.top, 6)
-        }
+        ForEach(store.catalog.issues, id: \.self) { Caption($0) }
         let custom = store.ordered.filter { $0.scriptURL != nil }
         if !custom.isEmpty {
             SectionHeading(title: "Your scripts", detail: "\(custom.count)")
@@ -192,30 +165,21 @@ struct SettingsPages: View {
         Card {
             ForEach(store.ordered.filter { $0.scriptURL == nil }) { p in
                 if p.id != store.ordered.first(where: { $0.scriptURL == nil })?.id { Divider() }
-                HStack(spacing: 8) {
-                    ProviderTile(provider: p, size: 20)
-                    Text(p.name)
-                    Spacer()
-                    Text(p.cli).font(.system(size: 12)).foregroundStyle(.secondary)
-                }.font(.system(size: 13)).frame(minHeight: 32)
+                CardRow(p.name, provider: p) {
+                    Text(p.cli).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
     }
 
     @ViewBuilder private func script(_ p: Provider) -> some View {
-        HStack(spacing: 8) {
-            ProviderTile(provider: p, size: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(p.name)
-                Text(p.scriptURL?.lastPathComponent ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-            Spacer()
+        CardRow(p.name, subtitle: p.scriptURL?.lastPathComponent, provider: p) {
             if store.trusted(p) {
                 Button("Disable") { store.toggleTrust(p) }.disabled(store.readings[p.id]?.busy == true)
             } else {
                 Button("Review") { review = review == p.id ? nil : p.id }
             }
-        }.font(.system(size: 13)).controlSize(.small).frame(minHeight: 40)
+        }.controlSize(.small)
         if review == p.id {
             Text("This script can run \(p.cli) with its own arguments. Review the file before enabling it.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
