@@ -1,5 +1,5 @@
 {
-  "originHash" : "4da2834d1bea6d2d14a2fa1e4819bfbd8fea5ced1229b1713e5e6c9359beebdc",
+  "originHash" : "fbdd3f78bb263048af4c6a973debf53dfced63a2a424195427fa885777f674db",
   "pins" : [
     {
       "identity" : "h",
@@ -16,6 +16,15 @@
       "location" : "https://github.com/tomsci/LuaSwift.git",
       "state" : {
         "revision" : "985e19af1ae62639e54e4ce2a9f7712a29b5432c"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "eef1a539a373c1f1a320624b1130fc5de7b2e100",
+        "version" : "2.10.0"
       }
     },
     {

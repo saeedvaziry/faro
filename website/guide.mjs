@@ -136,9 +136,9 @@ export function guide() {
      'Refresh all tools while the menu is open. Click the circular arrow in a tool’s details to refresh just that tool.',
    ],
    ['<kbd>Esc</kbd>', 'Go back one page, close the overview or cancel shortcut recording.'],
-   ['Right-click', 'Right-click the menu bar item and choose <strong>Quit Bar</strong> to exit.'],
+   ['Right-click', 'Right-click the menu bar item and choose <strong>Check for Updates…</strong> or <strong>Quit Bar</strong>.'],
  ])}
- <p>To check for updates, compare the version at the bottom of Settings with the <a href="${download}">latest release on GitHub</a>.</p>
+ <p>Bar checks for updates by itself. To check now, right-click the menu bar item and choose <strong>Check for Updates…</strong>. Settings has an option to download updates automatically. A beta build stays on betas.</p>
  <p>To change the global shortcut, click <strong>Open menu</strong> in Settings and press your new keys. Use Command, Control or Option with a letter, a digit or Space. You can include Shift.</p>`,
     ],
     [

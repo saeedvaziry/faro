@@ -59,6 +59,18 @@ struct SettingsPages: View {
         Card {
             SwitchRow(title: "Show icons", isOn: $store.preferences.menuBarIcons)
         }
+        if Updates.shared.isAvailable {
+            SectionHeading(title: "Updates")
+            Card {
+                SwitchRow(title: "Download updates automatically", isOn: Binding(
+                    get: { Updates.shared.downloadsAutomatically }, set: { Updates.shared.setDownloadsAutomatically($0) }))
+                Divider()
+                CardRow("Version \(Updates.shared.version)") {
+                    Button("Check Now") { Updates.shared.check() }.controlSize(.small)
+                        .disabled(!Updates.shared.canCheck)
+                }
+            }
+        }
 
         if let message = store.shortcutError ?? store.alertError { Caption(message) }
 

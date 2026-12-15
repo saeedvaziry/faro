@@ -1,0 +1,12 @@
+{
+  "name": "bar-website",
+  "private": true,
+  "description": "The website at usebar.app.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && node check.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

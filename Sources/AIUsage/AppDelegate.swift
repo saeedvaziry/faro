@@ -28,6 +28,7 @@ import UsageCore
         }
         store.setHotKey = { [weak self] in self?.hotKey.register($0) ?? false }
         store.start()
+        Updates.shared.start()
     }
 
     /// The button MenuBarExtra put in the menu bar.
@@ -86,14 +87,17 @@ import UsageCore
     private func showAppMenu(from button: NSStatusBarButton) {
         if store.window?.isVisible == true { button.performClick(nil) }
         let menu = NSMenu()
-        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        update.target = self
-        menu.addItem(update)
-        menu.addItem(.separator())
+        if Updates.shared.isAvailable {
+            let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+            update.target = self
+            update.isEnabled = Updates.shared.canCheck
+            menu.autoenablesItems = false
+            menu.addItem(update)
+            menu.addItem(.separator())
+        }
         menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
     }
 
-    // Placeholder until updates are wired up.
-    @objc private func checkForUpdates() {}
+    @objc private func checkForUpdates() { Updates.shared.check() }
 }

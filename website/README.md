@@ -2,33 +2,31 @@
 
 The homepage at `/` includes a simulated macOS menu bar with day and night views. The [user guide](guide.mjs) lives at `/guide` and the [Lua scripting guide](lua.mjs) at `/lua`. The demo uses sample readings and never runs local programs.
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare
 
-Connect [saeedvaziry/bar](https://github.com/saeedvaziry/bar) to [Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/). Use the repository root so the build can read the app’s artwork and bundled providers.
+The site is a Cloudflare Worker that serves `dist/` as static assets ([wrangler.jsonc](wrangler.jsonc)). Connect [saeedvaziry/bar](https://github.com/saeedvaziry/bar) to it under **Workers & Pages → Settings → Build**:
 
 | Setting | Value |
 | --- | --- |
-| Framework preset | None |
-| Production branch | Choose the branch you publish from |
-| Root directory | Leave blank for the repository root |
-| Build command | `node website/build.mjs && node website/check.mjs` |
-| Build output directory | `website/dist` |
+| Root directory | `website` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
 
-The build uses Node.js built-ins. It needs no package install, Swift compiler, API token, or app binary. Publish only the output directory. It contains the [Pages header rules](https://developers.cloudflare.com/pages/configuration/headers/) for Lua downloads and a [custom 404 page](https://developers.cloudflare.com/pages/configuration/serving-pages/) for unknown paths.
+The build uses Node.js 22 built-ins: no install, Swift compiler or app binary. It reads the app's artwork and bundled providers from the rest of the repository. **Deploy Website** under Actions deploys any ref by hand; it needs a `CLOUDFLARE_API_TOKEN` secret from the **Edit Cloudflare Workers** template.
 
-The Mac download buttons point to [the latest GitHub release](https://github.com/saeedvaziry/bar/releases/latest). Before launch, check that a public release with the Mac app is available at that URL. [GitHub updates the destination](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) when the latest release changes. The example download links save individual Lua files.
+The download buttons point to [the latest GitHub release](https://github.com/saeedvaziry/bar/releases/latest).
 
 ## Preview and check
 
-Run the following from the repository root with Node.js 22 or later. The final command runs Cloudflare’s local Pages emulator.
+Run the following from the repository root with Node.js 22 or later. The final command serves the site the way Cloudflare does.
 
 ```sh
 node website/build.mjs
 node website/check.mjs
-npx wrangler pages dev website/dist --ip 127.0.0.1 --port 8788
+npx wrangler dev --cwd website
 ```
 
-Open [the homepage](http://127.0.0.1:8788/), [the guide](http://127.0.0.1:8788/guide), or [the Lua tutorial](http://127.0.0.1:8788/lua). The site uses root-relative links and extensionless routes. Rebuild after changing source files. The check verifies internal links, section anchors, the release URL and the contents of the downloadable examples.
+Open [the homepage](http://localhost:8787/), [the guide](http://localhost:8787/guide), or [the Lua tutorial](http://localhost:8787/lua). The site uses root-relative links and extensionless routes. Rebuild after changing source files. The check verifies internal links, section anchors, the release URL and the contents of the downloadable examples.
 
 ## Editing
 

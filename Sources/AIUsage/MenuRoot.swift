@@ -113,6 +113,10 @@ struct MenuRoot: View {
     @ViewBuilder private func footerContent(_ page: Page) -> some View {
         switch page {
         case .overview:
+            if let version = Updates.shared.waitingVersion {
+                Button("Update to \(version)") { Updates.shared.check() }.buttonStyle(.plain)
+                    .foregroundStyle(.tint).fontWeight(.medium).disabled(!Updates.shared.canCheck)
+            }
             Spacer()
             if store.busy {
                 Text("Checking limits…")
