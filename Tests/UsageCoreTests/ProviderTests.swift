@@ -155,10 +155,17 @@ private func provider(_ id: String) throws -> Provider {
     #expect(catalog.providers.allSatisfy(Catalog.isShipped))
     #expect(catalog.missing.isEmpty)
 
-    // A deleted built-in stays deleted until restored.
+    // A deleted built-in stays deleted until restored, even when an update ships a new version of it.
     try FileManager.default.removeItem(at: file("grok"))
     catalog = Catalog(directory: folder)
     #expect(catalog.missing == ["grok"])
+    let manifestFile = folder.appending(path: ".builtins.json")
+    var shipped = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifestFile))
+    shipped["grok"] = "an older version's fingerprint"
+    try JSONEncoder().encode(shipped).write(to: manifestFile)
+    catalog = Catalog(directory: folder)
+    #expect(catalog.missing == ["grok"])
+    #expect(!FileManager.default.fileExists(atPath: file("grok").path))
     try Catalog.restore(catalog.missing, into: folder)
     #expect(Catalog(directory: folder).missing.isEmpty)
 
