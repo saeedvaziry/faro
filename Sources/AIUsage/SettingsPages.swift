@@ -219,8 +219,9 @@ struct SettingsPages: View {
             }
             Divider()
             CardRow("Folder", subtitle: folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) {
+                // Buttons keep their size: the long path gives way, and truncates.
                 Button { ProviderKit.openInTerminal(folder) } label: { Image(systemName: "apple.terminal") }
-                    .help("Open in Terminal").accessibilityLabel("Open in Terminal")
+                    .help("Open in Terminal").accessibilityLabel("Open in Terminal").fixedSize()
                 copyButton(folder.path, key: "path")
             }
         }.controlSize(.small)
@@ -232,7 +233,7 @@ struct SettingsPages: View {
             ProviderKit.copy(text)
             copied = key
             Task { try? await Task.sleep(for: .seconds(1.5)); if copied == key { copied = nil } }
-        }.frame(minWidth: 52)
+        }.frame(minWidth: 52).fixedSize()
     }
 
     @ViewBuilder private func script(_ p: Provider) -> some View {
