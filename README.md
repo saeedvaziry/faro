@@ -11,9 +11,14 @@
   <a href="https://usebar.app/lua">Lua providers</a>
 </p>
 
-Bar shows how much of each AI coding tool's limits you have left, whether you're using it faster than the window refills, and when it refills. It reads Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot through their own CLIs, and never touches your credentials. Add any other tool with a Lua script.
+Bar shows how much of each AI coding tool's limits you have left, whether you're using it faster than the window refills, and when it refills. It works with Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot. Needs macOS 26 or later.
 
-Needs macOS 26 or later.
+## Why Bar
+
+- **No extra sign-in.** Bar never asks you to log in to Claude or anything else. It uses the CLIs you already signed in to.
+- **Hands off your credentials.** No Keychain access, no tokens, no auth files. Bar never sees how you sign in.
+- **Straight from the tool.** Bar asks each CLI for its usage the way you would, with `/usage`, so the numbers are the tool's own.
+- **Any tool, with Lua.** Add a provider with a short Lua script, or let your coding agent write one for you.
 
 ## Build
 

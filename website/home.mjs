@@ -38,6 +38,23 @@ function hero() {
  </section>`
 }
 
+// Why Bar, in the same words as the README.
+export const reasons = [
+  ['person', 'No extra sign-in', 'Bar never asks you to log in to Claude or anything else. It uses the CLIs you already signed in to.'],
+  ['lock', 'Hands off your credentials', 'No Keychain access, no tokens, no auth files. Bar never sees how you sign in.'],
+  ['terminal', 'Straight from the tool', 'Bar asks each CLI for its usage the way you would, with /usage, so the numbers are the tool’s own.'],
+  ['code', 'Any tool, with Lua', 'Add a provider with a short Lua script, or let your coding agent write one for you.'],
+]
+
+function why() {
+  return `<section class="why wrap" aria-labelledby="why">
+   <h2 id="why">Why Bar</h2>
+   <ul class="reasons">${reasons
+     .map(([icon, title, text]) => `<li>${i(icon)}<h3>${title}</h3><p>${text.replace('/usage', '<code>/usage</code>')}</p></li>`)
+     .join('')}</ul>
+ </section>`
+}
+
 function tour() {
   return `<section class="tour wrap" id="tour">
    <div class="tour-text"><h2>Will it last until the refill?</h2>
@@ -73,6 +90,6 @@ export function home() {
     '/',
     'Bar for Mac · AI usage in your menu bar',
     'Track AI coding limits and refill times in your Mac menu bar. Bar is open source and supports custom Lua providers.',
-    `<main id="main">${hero()}${tour()}</main>`,
+    `<main id="main">${hero()}${why()}${tour()}</main>`,
   )
 }

@@ -396,3 +396,55 @@ h1 {
 html:has(#preview:target) {
   scroll-padding-top: 6px;
 }
+
+/* Why Bar: four reasons right under the hero. */
+.why {
+  padding-top: clamp(56px, 7vw, 96px);
+}
+.why h2 {
+  text-align: center;
+}
+.reasons {
+  list-style: none;
+  padding: 0;
+  margin: 40px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.reasons li {
+  padding: 24px 22px 22px;
+  border-radius: 18px;
+  background: var(--wash);
+}
+.reasons svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.reasons h3 {
+  margin: 14px 0 6px;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.reasons p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.reasons code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+@media (max-width: 1000px) {
+  .reasons {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .reasons {
+    grid-template-columns: 1fr;
+  }
+}
