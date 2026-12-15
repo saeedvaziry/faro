@@ -1,0 +1,11 @@
+{
+  "name": "bar",
+  "private": true,
+  "description": "Lets Cloudflare build the website from the repository root. The site itself is in website/.",
+  "scripts": {
+    "build": "npm --prefix website run build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

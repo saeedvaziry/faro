@@ -8,7 +8,7 @@ The site is a Cloudflare Worker that serves `dist/` as static assets ([wrangler.
 
 | Setting | Value |
 | --- | --- |
-| Root directory | `website` |
+| Root directory | `website`, or blank: the root package.json and wrangler.jsonc hand off to `website/` |
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
 

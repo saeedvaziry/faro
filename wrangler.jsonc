@@ -1,0 +1,12 @@
+// For a Cloudflare build that runs from the repository root. With the root directory set to
+// website, website/wrangler.jsonc is used instead. Keep the two the same.
+{
+    "name": "bar",
+    "account_id": "a85d510ce9fde179b044045fd31e6167",
+    "compatibility_date": "2026-12-15",
+    "assets": {
+        "directory": "./website/dist/",
+        "html_handling": "auto-trailing-slash",
+        "not_found_handling": "404-page"
+    }
+}
