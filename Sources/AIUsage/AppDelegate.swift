@@ -6,7 +6,7 @@ import UsageCore
 /// opens the panel, the item's right-click menu, and keys inside the panel.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = UsageStore()
-    private lazy var hotKey = HotKey { [weak self] in self?.statusButton?.performClick(nil) }
+    private lazy var hotKey = HotKey { [weak self] in self?.togglePanel() }
     private var monitor: Any?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -29,6 +29,10 @@ import UsageCore
         store.setHotKey = { [weak self] in self?.hotKey.register($0) ?? false }
         store.start()
         Updates.shared.start()
+    }
+
+    private func togglePanel() {
+        if store.window?.isVisible == true { MenuBarPanel.close() } else { MenuBarPanel.open() }
     }
 
     /// The button MenuBarExtra put in the menu bar.
@@ -69,7 +73,7 @@ import UsageCore
         if event.keyCode == kVK_Escape {
             if store.recording { store.cancelRecording() }
             else if store.current != .overview { store.back() }
-            else { statusButton?.performClick(nil) }
+            else { MenuBarPanel.close() }
             return nil
         }
         if store.recording {
@@ -85,7 +89,7 @@ import UsageCore
     }
 
     private func showAppMenu(from button: NSStatusBarButton) {
-        if store.window?.isVisible == true { button.performClick(nil) }
+        if store.window?.isVisible == true { MenuBarPanel.close() }
         let menu = NSMenu()
         let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         update.target = self
