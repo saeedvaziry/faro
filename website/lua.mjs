@@ -22,8 +22,28 @@ export function luaGuide() {
       'Review and trust',
       `${note('<strong>Read every script before enabling it.</strong> A provider can run a program as your user with arguments chosen by the author. Limit reads to the tool’s own read-only usage commands.')}
  <p>Bar inspects the file on reload without starting its CLI. A change to the script requires a new review. To revoke trust, go to <strong>Settings → Lua providers</strong> and choose <strong>Disable</strong>. To remove a script, move its file out of the folder and reload.</p>
+ <p>The built-in providers are files in the same folder. Unchanged, they need no review, and new versions of Bar update them. If you edit one, it becomes yours: Bar stops updating it and asks you to review it. Delete one you don’t use. <strong>Restore</strong> under <strong>Built in</strong> puts deleted ones back.</p>
  <p>Each call runs in a fresh Lua state. You can’t share globals between checks. Bar leaves out <code>io</code>, <code>os</code>, <code>require</code> and the debug library. Keep sign-in in your CLI and secrets out of the script.</p>
  <p>Bar Dev uses <code>~/Library/Application Support/Bar Dev/Providers</code>. Use <strong>Open folder</strong> in the app you’re testing.</p>`,
+    ],
+    [
+      'agent',
+      'Build one with an agent',
+      `<p>The providers folder includes the <code>bar-provider</code> skill. It gives Claude Code, Codex and other coding agents the provider contract, the built-in examples and the commands for testing a script. Bar writes the skill to <code>.claude/skills</code> and <code>.agents/skills</code> each time it starts.</p>
+ <ol>
+  <li>In <strong>Settings → Lua providers</strong>, go to <strong>Make your own</strong> and type the tool’s CLI name.</li>
+  <li>Choose <strong>Start</strong> next to Claude Code or Codex. Terminal opens in the providers folder with the agent and a prompt. For another agent, choose <strong>Terminal</strong>, then paste the prompt from <strong>Copy</strong>.</li>
+  <li>When the agent is done, choose <strong>Reload</strong>, then <strong>Review</strong> and <strong>Trust and enable</strong>.</li>
+ </ol>
+ <h3>Test a script</h3>
+ <p>Bar’s own executable can test a provider without the menu. <code>parse</code> runs the parsers on saved output. <code>check</code> runs the real CLI the way Bar does. Each prints the limits Bar would show, or an error, as JSON.</p>
+ ${code(
+   'Terminal',
+   `/Applications/Bar.app/Contents/MacOS/Bar parse my-tool.lua saved-output.txt
+/Applications/Bar.app/Contents/MacOS/Bar check my-tool.lua`,
+   '',
+   'text',
+ )}`,
     ],
     [
       'json',
@@ -209,7 +229,7 @@ end,`,
     [
       'sources',
       'Built-in examples',
-      `<p>Open any file below to inspect or copy the actual provider. To create your own version, change its ID first. Bar already reserves these IDs.</p>
+      `<p>Open any file below to inspect or copy the actual provider. The same files are in your providers folder. To make your own version next to a built-in one, give it a new ID.</p>
  <div class="sources">${providers
    .map(
      ([
@@ -229,7 +249,7 @@ end,`,
  ${faq([
    [
      'The file doesn’t appear',
-     'Use <strong>Open folder</strong> to check the location. Save a regular UTF-8 file ending in <code>.lua</code>, up to 64 KiB, directly inside the folder. Bar skips hidden files and rejects symbolic links. Reload after saving.',
+     'Use <strong>Open folder</strong> to check the location. Save a regular UTF-8 file ending in <code>.lua</code>, up to 64 KiB, directly inside the folder. Bar skips hidden files and rejects symbolic links. Reload after saving. To see what Bar makes of it, run <code>Bar check</code> from <a href="#agent">Test a script</a>.',
    ],
    [
      'Invalid Lua provider or duplicate ID',

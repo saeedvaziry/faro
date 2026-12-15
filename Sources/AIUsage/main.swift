@@ -1,5 +1,6 @@
 import SwiftUI
 
+if let status = ProviderCommand.run(CommandLine.arguments) { exit(status) }
 BarApp.main()
 
 /// The app lives in the menu bar. SwiftUI's MenuBarExtra owns the item and its

@@ -19,7 +19,7 @@ let package = Package(
         ], resources: [.copy("Providers"), .copy("contract.lua")]),
         .executableTarget(name: "AIUsage", dependencies: [
             "UsageCore", .product(name: "Sparkle", package: "Sparkle"),
-        ], resources: [.copy("Icons")]),
+        ], resources: [.copy("Icons"), .copy("Skill")]),
         .testTarget(name: "UsageCoreTests", dependencies: ["UsageCore"]),
     ]
 )

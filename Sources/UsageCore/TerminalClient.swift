@@ -25,9 +25,11 @@ public struct TerminalClient: Sendable {
         self.path = path ?? (inherited + defaults).filter { $0.hasPrefix("/") }.joined(separator: ":")
     }
 
-    public func executable(for provider: Provider) -> String? {
+    public func executable(for provider: Provider) -> String? { executable(named: provider.cli) }
+
+    public func executable(named cli: String) -> String? {
         for dir in path.split(separator: ":") {
-            let file = String(dir) + "/" + provider.cli
+            let file = String(dir) + "/" + cli
             if FileManager.default.isExecutableFile(atPath: file) { return file }
         }
         return nil

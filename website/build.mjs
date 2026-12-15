@@ -3,6 +3,7 @@ import { page, providers, read } from './layout.mjs'
 import { home } from './home.mjs'
 import { guide } from './guide.mjs'
 import { luaGuide } from './lua.mjs'
+import { markdown, llms } from './llms.mjs'
 
 const source = (path) => new URL(path, import.meta.url)
 const output = (path) => source('dist/' + path)
@@ -40,4 +41,15 @@ for (const [name, markup] of Object.entries({
 })) {
   writeFileSync(output(name + '.html'), markup + '\n')
 }
+const documents = [
+  ['/guide', 'User guide', 'Install Bar, read the menu, settings, providers, privacy and troubleshooting', guide()],
+  ['/lua', 'Write a Lua provider', 'The provider contract, building one with an agent, testing it, and the built-in examples', luaGuide()],
+].map(([path, title, summary, markup]) => {
+  const text = markdown(markup, path)
+  writeFileSync(output(path.slice(1) + '.md'), text)
+  return [path, title, summary, text]
+})
+const { index, full } = llms(documents)
+writeFileSync(output('llms.txt'), index)
+writeFileSync(output('llms-full.txt'), full)
 console.log('Built Bar in website/dist')

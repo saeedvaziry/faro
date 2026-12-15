@@ -76,7 +76,8 @@ struct Reading {
         } else { preferences.disabled.insert(p.id) }
     }
     func trusted(_ provider: Provider) -> Bool {
-        provider.scriptURL == nil || preferences.trustedScripts[provider.id] == provider.fingerprint
+        provider.scriptURL == nil || Catalog.isShipped(provider)
+            || preferences.trustedScripts[provider.id] == provider.fingerprint
     }
 
     func start() {
@@ -87,11 +88,18 @@ struct Reading {
 
     func reload() {
         catalog = Catalog(directory: scripts)
+        ProviderKit.install(in: scripts)
         let ids = catalog.providers.map(\.id)
         let previous = preferences.order.filter(ids.contains)
         preferences.order = previous + ids.filter { !previous.contains($0) }
         readings = readings.filter { id, _ in active.contains(where: { $0.id == id }) }
         refresh()
+    }
+
+    /// Puts back the built-in providers whose scripts were deleted.
+    func restoreBuiltins() {
+        do { try Catalog.restore(catalog.missing, into: scripts) } catch { NSLog("Restore failed: \(error)") }
+        reload()
     }
 
     func toggleTrust(_ provider: Provider) {

@@ -26,7 +26,7 @@ public struct Provider: Identifiable, Sendable {
         return ([launch] + (read.steps ?? []).compactMap(\.command)).joined(separator: " → ")
     }
 
-    init(source: String, scriptURL: URL? = nil) throws {
+    public init(source: String, scriptURL: URL? = nil) throws {
         let d: Descriptor = try Self.evaluate(source, stage: "describe")
         guard d.id.range(of: #"^[a-z0-9][a-z0-9_-]{0,47}$"#, options: .regularExpression) != nil,
               d.cli.range(of: #"^[A-Za-z0-9][A-Za-z0-9_.+-]{0,79}$"#, options: .regularExpression) != nil,
@@ -37,7 +37,7 @@ public struct Provider: Identifiable, Sendable {
         descriptor = d
         self.source = source
         self.scriptURL = scriptURL
-        fingerprint = Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
+        fingerprint = Catalog.fingerprint(source)
     }
 
     public func parse(_ output: String) throws -> Usage {
@@ -142,28 +142,99 @@ public struct Provider: Identifiable, Sendable {
 public struct Catalog: Sendable {
     public private(set) var providers: [Provider] = []
     public private(set) var issues: [String] = []
+    /// Built-in providers whose script is no longer in the folder.
+    public private(set) var missing: [String] = []
     public static let builtins = ["claude", "codex", "grok", "antigravity", "opencode", "copilot"]
 
+    static let bundled = Bundle.module.resourceURL!.appending(path: "Providers")
+    /// The shipped source of each built-in provider.
+    static let shipped: [String: String] = Dictionary(uniqueKeysWithValues: builtins.compactMap { id in
+        (try? String(contentsOf: bundled.appending(path: id + ".lua"), encoding: .utf8)).map { (id, $0) }
+    })
+    /// What the folder's manifest is called. The loader skips hidden files.
+    static let manifestName = ".builtins.json"
+
+    /// Without a directory, the shipped providers. With one, every script in it, after copying in
+    /// the built-in providers it hasn't had yet.
     public init(directory: URL? = nil) {
-        let bundled = Bundle.module.resourceURL!.appending(path: "Providers")
-        for id in Self.builtins { load(bundled.appending(path: id + ".lua"), builtin: true) }
-        guard let directory else { return }
+        guard let directory else {
+            for id in Self.builtins { load(Self.bundled.appending(path: id + ".lua"), keepURL: false) }
+            return
+        }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            Self.install(into: directory)
             let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil,
                                                                      options: .skipsHiddenFiles)
             for file in files.sorted(by: { $0.path < $1.path }) where file.pathExtension == "lua" {
-                load(file, builtin: false)
+                load(file, keepURL: true)
             }
         } catch { issues.append("Could not open the providers folder.") }
+        missing = Self.builtins.filter { id in !providers.contains { $0.id == id } }
     }
 
-    private mutating func load(_ file: URL, builtin: Bool) {
+    /// Copies each built-in provider into the folder the first time it is seen, and replaces a copy
+    /// the user never changed when the app ships a new version. A built-in the user deleted stays
+    /// deleted, and an edited one is theirs.
+    static func install(into directory: URL) {
+        var manifest = readManifest(directory)
+        for (id, source) in shipped {
+            let file = directory.appending(path: id + ".lua")
+            let current = try? String(contentsOf: file, encoding: .utf8)
+            let fresh = fingerprint(source)
+            switch manifest[id] {
+            case nil where current == nil:
+                if (try? source.write(to: file, atomically: true, encoding: .utf8)) != nil { manifest[id] = fresh }
+            case nil:
+                manifest[id] = "" // The user's own file under that name: never replace it.
+            case let installed? where current.map(fingerprint) == installed && installed != fresh:
+                if (try? source.write(to: file, atomically: true, encoding: .utf8)) != nil { manifest[id] = fresh }
+            default: break
+            }
+        }
+        writeManifest(manifest, directory)
+    }
+
+    /// Puts the shipped script of each missing built-in provider back into the folder.
+    public static func restore(_ ids: [String], into directory: URL) throws {
+        var manifest = readManifest(directory)
+        for id in ids {
+            guard let source = shipped[id] else { continue }
+            let file = directory.appending(path: id + ".lua")
+            guard !FileManager.default.fileExists(atPath: file.path) else { continue }
+            try source.write(to: file, atomically: true, encoding: .utf8)
+            manifest[id] = fingerprint(source)
+        }
+        writeManifest(manifest, directory)
+    }
+
+    /// Whether this is a built-in provider exactly as shipped, which needs no review.
+    public static func isShipped(_ provider: Provider) -> Bool {
+        shipped[provider.id].map(fingerprint) == provider.fingerprint
+    }
+
+    static func fingerprint(_ source: String) -> String {
+        Data(SHA256.hash(data: Data(source.utf8))).base64EncodedString()
+    }
+
+    private static func readManifest(_ directory: URL) -> [String: String] {
+        guard let data = try? Data(contentsOf: directory.appending(path: manifestName)),
+              let manifest = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return manifest
+    }
+
+    private static func writeManifest(_ manifest: [String: String], _ directory: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? encoder.encode(manifest).write(to: directory.appending(path: manifestName), options: .atomic)
+    }
+
+    private mutating func load(_ file: URL, keepURL: Bool) {
         do {
             let info = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
             guard info.isRegularFile == true, info.isSymbolicLink != true, (info.fileSize ?? 0) <= 65536
             else { throw UsageError("Expected a Lua file up to 64 KB.") }
-            let provider = try Provider(source: String(contentsOf: file, encoding: .utf8), scriptURL: builtin ? nil : file)
+            let provider = try Provider(source: String(contentsOf: file, encoding: .utf8), scriptURL: keepURL ? file : nil)
             guard !providers.contains(where: { $0.id == provider.id }) else { throw UsageError("Duplicate provider ID.") }
             providers.append(provider)
         } catch { issues.append("\(file.lastPathComponent): \(error.localizedDescription)") }

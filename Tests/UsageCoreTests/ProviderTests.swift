@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import UsageCore
@@ -141,4 +142,51 @@ private func provider(_ id: String) throws -> Provider {
     #expect(throws: UsageError.self) { try p.parse("200") }
     #expect(throws: UsageError.self) { try Provider(source: "while true do end") }
     #expect(throws: UsageError.self) { try Provider(source: "return string.rep('x', 10000000)") }
+}
+
+@Test func builtinsLiveInTheFolder() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "bar-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = { (id: String) in folder.appending(path: id + ".lua") }
+
+    // First run copies every built-in, all of them shipped as they are.
+    var catalog = Catalog(directory: folder)
+    #expect(Set(catalog.providers.map(\.id)) == Set(Catalog.builtins))
+    #expect(catalog.providers.allSatisfy(Catalog.isShipped))
+    #expect(catalog.missing.isEmpty)
+
+    // A deleted built-in stays deleted until restored.
+    try FileManager.default.removeItem(at: file("grok"))
+    catalog = Catalog(directory: folder)
+    #expect(catalog.missing == ["grok"])
+    try Catalog.restore(catalog.missing, into: folder)
+    #expect(Catalog(directory: folder).missing.isEmpty)
+
+    // An edited built-in is the user's: kept, and no longer shipped.
+    let edited = try String(contentsOf: file("claude"), encoding: .utf8) + "\n-- mine\n"
+    try edited.write(to: file("claude"), atomically: true, encoding: .utf8)
+    catalog = Catalog(directory: folder)
+    #expect(try String(contentsOf: file("claude"), encoding: .utf8) == edited)
+    #expect(catalog.providers.first { $0.id == "claude" }.map(Catalog.isShipped) == false)
+
+    // An untouched copy of an older version is replaced by the shipped one.
+    let old = "return { id = 'codex', name = 'Old', icon = 'codex', cli = 'codex', read = { args = { 'x' } }, five_hour = function() return 1 end }"
+    try old.write(to: file("codex"), atomically: true, encoding: .utf8)
+    let manifest = folder.appending(path: ".builtins.json")
+    var installed = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifest))
+    installed["codex"] = Data(SHA256.hash(data: Data(old.utf8))).base64EncodedString()
+    try JSONEncoder().encode(installed).write(to: manifest)
+    catalog = Catalog(directory: folder)
+    #expect(catalog.providers.first { $0.id == "codex" }.map(Catalog.isShipped) == true)
+}
+
+@Test func ownFileUnderABuiltinNameIsKept() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "bar-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let mine = "return { id = 'grok', name = 'Mine', icon = 'grok', cli = 'grok', read = { args = { 'x' } }, five_hour = function() return 1 end }"
+    try mine.write(to: folder.appending(path: "grok.lua"), atomically: true, encoding: .utf8)
+    _ = Catalog(directory: folder)
+    _ = Catalog(directory: folder)
+    #expect(try String(contentsOf: folder.appending(path: "grok.lua"), encoding: .utf8) == mine)
 }

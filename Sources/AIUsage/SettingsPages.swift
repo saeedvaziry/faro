@@ -7,6 +7,8 @@ struct SettingsPages: View {
     let page: Page
     @State private var review: String?
     @State private var dragging: String?
+    @State private var tool = ""
+    @State private var copied: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -156,14 +158,15 @@ struct SettingsPages: View {
     }
 
     @ViewBuilder private var scripts: some View {
-        Caption("Add a .lua file to the providers folder, then reload. Enable only scripts you trust: they can run commands as you.", top: 0)
+        Caption("Every provider is a .lua file in the providers folder. Enable only scripts you trust: they can run commands as you.", top: 0)
         HStack {
             Button("Open folder", systemImage: "folder") { NSWorkspace.shared.open(store.scripts) }
             Spacer()
             Button("Reload", systemImage: "arrow.clockwise") { review = nil; store.reload() }.disabled(store.busy)
         }.controlSize(.small).padding(.horizontal, Theme.pad).padding(.top, 8)
         ForEach(store.catalog.issues, id: \.self) { Caption($0) }
-        let custom = store.ordered.filter { $0.scriptURL != nil }
+
+        let custom = store.ordered.filter { !Catalog.isShipped($0) && $0.scriptURL != nil }
         if !custom.isEmpty {
             SectionHeading(title: "Your scripts", detail: "\(custom.count)")
             Card {
@@ -173,15 +176,62 @@ struct SettingsPages: View {
                 }
             }
         }
-        SectionHeading(title: "Built in", detail: "\(store.ordered.count - custom.count)")
+        let shipped = store.ordered.filter { !custom.map(\.id).contains($0.id) }
+        SectionHeading(title: "Built in", detail: "\(shipped.count)")
         Card {
-            ForEach(store.ordered.filter { $0.scriptURL == nil }) { p in
-                if p.id != store.ordered.first(where: { $0.scriptURL == nil })?.id { Divider() }
+            ForEach(shipped) { p in
+                if p.id != shipped.first?.id { Divider() }
                 CardRow(p.name, provider: p) {
                     Text(p.cli).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
+            let missing = store.catalog.missing.count
+            if missing > 0 {
+                if !shipped.isEmpty { Divider() }
+                CardRow("\(missing) removed", subtitle: "Put their shipped scripts back") {
+                    Button("Restore") { store.restoreBuiltins() }.controlSize(.small)
+                }
+            }
         }
+        make
+    }
+
+    /// Ways into the bar-provider skill that sits in the providers folder.
+    @ViewBuilder private var make: some View {
+        let folder = store.scripts
+        let prompt = ProviderKit.prompt(for: tool)
+        SectionHeading(title: "Make your own")
+        Card {
+            CardRow("Tool") {
+                TextField("CLI name, optional", text: $tool).textFieldStyle(.roundedBorder).frame(width: 150)
+            }
+            ForEach(ProviderKit.agents) { agent in
+                if let executable = store.client.executable(named: agent.cli) {
+                    Divider()
+                    CardRow(agent.name, subtitle: "Starts in Terminal with the skill") {
+                        Button("Start") { ProviderKit.start(agent, executable: executable, prompt: prompt, in: folder) }
+                    }
+                }
+            }
+            Divider()
+            CardRow("Prompt", subtitle: "For any other agent") {
+                copyButton(prompt, key: "prompt")
+            }
+            Divider()
+            CardRow("Folder", subtitle: folder.path) {
+                Button("Terminal") { ProviderKit.openInTerminal(folder) }
+                copyButton(folder.path, key: "path")
+            }
+        }.controlSize(.small)
+        Caption("The folder holds the \(ProviderKit.skillName) skill: it teaches Claude Code, Codex and other agents the Lua contract, and how to test a script with Bar check.")
+    }
+
+    private func copyButton(_ text: String, key: String) -> some View {
+        Button(copied == key ? "Copied" : "Copy") {
+            ProviderKit.copy(text)
+            copied = key
+            Task { try? await Task.sleep(for: .seconds(1.5)); if copied == key { copied = nil } }
+        }.frame(minWidth: 52)
     }
 
     @ViewBuilder private func script(_ p: Provider) -> some View {
