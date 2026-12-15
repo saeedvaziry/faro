@@ -87,14 +87,14 @@ import UsageCore
     private func showAppMenu(from button: NSStatusBarButton) {
         if store.window?.isVisible == true { button.performClick(nil) }
         let menu = NSMenu()
-        if Updates.shared.isAvailable {
-            let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-            update.target = self
-            update.isEnabled = Updates.shared.canCheck
-            menu.autoenablesItems = false
-            menu.addItem(update)
-            menu.addItem(.separator())
-        }
+        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        // Local builds have no update feed: the item stays, disabled, so the menu looks the same.
+        update.isEnabled = Updates.shared.isAvailable && Updates.shared.canCheck
+        if !Updates.shared.isAvailable { update.toolTip = "Only released builds update themselves." }
+        menu.autoenablesItems = false
+        menu.addItem(update)
+        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
     }
