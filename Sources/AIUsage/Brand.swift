@@ -6,7 +6,7 @@ import UsageCore
 
     static func image(_ name: String) -> NSImage {
         if let cached = icons[name] { return cached }
-        let asset = Bundle.module.url(forResource: name, withExtension: "svg", subdirectory: "Icons")
+        let asset = Bundle.app.url(forResource: name, withExtension: "svg", subdirectory: "Icons")
             .flatMap(NSImage.init(contentsOf:))
         let image = asset ?? NSImage(systemSymbolName: name, accessibilityDescription: nil)
             ?? NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)!

@@ -10,7 +10,7 @@ import UsageCore
 
     /// Writes the skill into the folder, with this copy of Bar's path in it.
     static func install(in folder: URL) {
-        guard let template = Bundle.module.url(forResource: "SKILL", withExtension: "md", subdirectory: "Skill")
+        guard let template = Bundle.app.url(forResource: "SKILL", withExtension: "md", subdirectory: "Skill")
             .flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) else { return }
         let text = template.replacingOccurrences(of: "{{BAR}}", with: Bundle.main.executablePath ?? "Bar")
             .replacingOccurrences(of: "{{FOLDER}}", with: folder.path)

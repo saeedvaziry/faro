@@ -15,6 +15,11 @@ if [[ $config == release ]]; then
 else
     name="Bar Dev" identifier=com.usebar.dev
 fi
+# Bundle.module only finds resources in the build folder, so an app that uses it crashes on every
+# Mac but the one that built it. Sources/*/Resources.swift look in Contents/Resources instead.
+if grep -rn --include='*.swift' 'Bundle\.module\b' Sources | grep -v '/Resources.swift:'; then
+    echo "Use Bundle.app or Bundle.usageCore, not Bundle.module." >&2; exit 1
+fi
 swift build -c "$config" --product Bar
 bin=$(swift build -c "$config" --show-bin-path)
 app="dist/$name.app"

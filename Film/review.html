@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bar • See it coming.</title><link rel="icon" href="/icon.svg">
+<style>
+@font-face{font-family:DM;src:url(/font.ttf)}*{box-sizing:border-box}
+body{margin:0 auto;width:min(94%,1320px,128vh);padding:3vh 0;background:#060b12;color:#f6f7fa;font:16px DM,system-ui,sans-serif}
+header,footer,section,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px} header img{width:44px;margin-left:-4px}
+h1{font-size:clamp(20px,3vw,26px);letter-spacing:-.05em;margin:0} header span{margin-left:auto;color:#ffbc56;font-size:14px}
+main{width:100%;aspect-ratio:16/9;position:relative;background:black;overflow:hidden}
+main>*{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+main img[src="/night.webp"]{object-fit:cover;object-position:25% center}
+a,button{color:inherit;font:inherit;cursor:pointer;background:none;padding:0;border:none;text-decoration:underline;text-underline-offset:4px}
+a:hover,button:hover{color:#ffbc56}footer{margin:14px 0;color:#9daebe;font-size:14px}nav{margin-left:auto}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+section img{width:100%;display:block;aspect-ratio:16/9}
+section button{text-align:left;color:#9daebe;text-decoration:none;font-size:13px}section button[aria-pressed=true]{color:#ffbc56}section img{margin-bottom:6px}section button[aria-pressed=true] img{outline:2px solid #ffbc56}audio{max-width:100%;height:36px;margin-top:16px}
+@media(max-width:680px){section{grid-template-columns:repeat(3,1fr)}nav,header span{margin-left:0}}
+body{color-scheme:dark}
+nav::before{content:"Download";color:#8393a8}
+nav a{color:#d8e6f4}
+#watch{color:#ffbc56}
+.mix{margin-top:22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:#b9c9da}
+.mix audio{margin:0}
+[hidden]{display:none!important}
+</style>
+<header><img alt="Bar" src="/icon.svg"><h1>See it coming.</h1><span id="state" role="status">Visual reference</span></header>
+<main><img id="still" alt="Night lighthouse from Bar’s website" src="/night.webp"><video playsinline controls hidden poster="/stills/3.jpg" preload="metadata"></video></main>
+<footer><span id="name">Original artwork · Waiting for the first frame</span><button hidden id="watch">Watch film</button><nav hidden aria-label="Downloads"></nav></footer>
+<section aria-label="Storyboard"></section><div hidden class="mix"><span>Original score &amp; effects</span><audio controls aria-label="Soundtrack" preload="metadata"></audio></div>
+<script>
+const $=s=>document.querySelector(s), photo=$('#still'), video=$('video'), audio=$('audio')
+const scenes=['50% left','The lighthouse','Meet Bar','The forecast','See it coming.','End title']
+const labels={'/Bar-4K.mp4':'4K','/Bar-1080p.mp4':'1080p','/Preview.mp4':'Preview','/Bar.wav':'WAV','/Storyboard.jpg':'Storyboard'}
+let previous='', chosen='', files={}, latest=''
+function choose(p){
+  audio.pause();video.pause()
+  chosen=p; const film=p.endsWith('.mp4')
+  video.hidden=!film; photo.hidden=film
+  const label=p==='/Bar-4K.mp4'?'4K master':p==='/Bar-1080p.mp4'?'1080p':'Preview'
+  if(film){video.src=p+'?'+files[p];$('#name').textContent=label+' · 24 seconds'}
+  else{photo.src=p+'?'+files[p];photo.alt=$('#name').textContent=scenes[+p.match(/\d/)[0]-1]}
+  for(const b of $('section').children)b.setAttribute('aria-pressed',b.dataset.p===p)
+  $('#watch').hidden=film||!Object.keys(files).some(k=>k.endsWith('.mp4'))
+}
+video.onplay=()=>audio.pause();audio.onplay=()=>video.pause()
+async function update(){
+  try{
+    const next=await (await fetch('/list')).json()
+    if(JSON.stringify(next)===previous)return
+    const keys=Object.keys(next), shots=keys.filter(k=>k.startsWith('/stills'))
+    const best=keys.find(k=>k.endsWith('.mp4'))
+    const followLatest=!chosen||chosen===latest
+    if(!video.paused||!audio.paused)return
+    previous=JSON.stringify(next)
+    const changed=shots.filter(k=>next[k]!==files[k])
+    const newVideo=best&&(best!==latest||next[best]!==files[best])
+    files=next
+    $('#state').textContent=best?(best==='/Preview.mp4'?'Motion preview':'Final cut'):shots.length?'Storyboard · '+shots.length+' / 6':'Visual reference'
+    $('nav').replaceChildren();$('section').replaceChildren()
+    for(const k of keys){
+      if(shots.includes(k)){
+        const b=document.createElement('button'), img=new Image()
+        const label=scenes[+k.match(/\d/)[0]-1]
+        b.dataset.p=k;b.setAttribute('aria-pressed',chosen===k)
+        img.src=k+'?'+next[k];img.alt='';b.append(img,label);b.onclick=()=>choose(k);$('section').append(b)
+      }else{
+        const a=document.createElement('a');a.href=k;a.download='';a.textContent=labels[k]||k.slice(1);a.title=k.slice(1);$('nav').append(a)
+      }
+    }
+    $('nav').hidden=!$('nav').childElementCount
+    if(next['/Bar.wav']&&audio.dataset.version!==String(next['/Bar.wav'])){
+      $('.mix').hidden=false;audio.dataset.version=next['/Bar.wav'];audio.src='/Bar.wav?'+next['/Bar.wav']
+    }
+    $('#watch').hidden=!best||!video.hidden
+    $('#watch').onclick=()=>{choose(best);video.play()}
+    if(newVideo&&followLatest)choose(best)
+    if(!best&&changed.length&&followLatest)choose(changed.at(-1))
+    latest=best||changed.at(-1)||latest
+  }catch{}finally{setTimeout(update,3500)}
+}
+update()
+</script></html>

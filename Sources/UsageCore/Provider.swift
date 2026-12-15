@@ -65,7 +65,7 @@ public struct Provider: Identifiable, Sendable {
         return try invocation.validated()
     }
 
-    private static let contract = Bundle.module.url(forResource: "contract", withExtension: "lua")
+    private static let contract = Bundle.usageCore.url(forResource: "contract", withExtension: "lua")
 
     private static func evaluate<T: Decodable>(_ source: String, stage: String, text: String = "",
                                                interact: Interaction? = nil) throws -> T {
@@ -146,7 +146,7 @@ public struct Catalog: Sendable {
     public private(set) var missing: [String] = []
     public static let builtins = ["claude", "codex", "grok", "antigravity", "opencode", "copilot"]
 
-    static let bundled = Bundle.module.resourceURL!.appending(path: "Providers")
+    static let bundled = Bundle.usageCore.resourceURL!.appending(path: "Providers")
     /// The shipped source of each built-in provider.
     static let shipped: [String: String] = Dictionary(uniqueKeysWithValues: builtins.compactMap { id in
         (try? String(contentsOf: bundled.appending(path: id + ".lua"), encoding: .utf8)).map { (id, $0) }
