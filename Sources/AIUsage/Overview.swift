@@ -3,7 +3,7 @@ import UsageCore
 
 struct Overview: View {
     let store: UsageStore
-    @State private var dragging: ProviderDrag?
+    @State private var drag = RowDrag()
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -18,11 +18,12 @@ struct Overview: View {
                     }.frame(maxWidth: .infinity).padding(.vertical, 20)
                 }
                 ForEach(shown) { provider in
-                    Button { store.push(.detail(provider.id)) } label: { row(provider, now: context.date, last: provider.id == shown.last?.id) }
+                    Button { if !drag.suppressesClick { store.push(.detail(provider.id)) } } label: { row(provider, now: context.date, last: provider.id == shown.last?.id) }
                         .buttonStyle(HoverStyle(radius: 10))
-                        .reorderable(provider, store: store, dragging: $dragging, radius: 10)
+                        .reorderable(provider, in: shown.map(\.id), drag: drag, store: store, radius: 10)
                 }
             }
+            .coordinateSpace(name: RowDrag.space)
         }
     }
 

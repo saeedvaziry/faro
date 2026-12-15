@@ -6,7 +6,7 @@ struct SettingsPages: View {
     @Bindable var store: UsageStore
     let page: Page
     @State private var review: String?
-    @State private var dragging: ProviderDrag?
+    @State private var drag = RowDrag()
     @State private var tool = ""
     @State private var copied: String?
 
@@ -89,10 +89,11 @@ struct SettingsPages: View {
         SectionHeading(title: "Providers", detail: "Drag to reorder")
         Card {
             ForEach(store.active) { p in
-                if p.id != store.active.first?.id { Divider() }
+                if p.id != store.active.first?.id { Divider().opacity(drag.active ? 0 : 1) }
                 providerRow(p)
             }
         }
+        .coordinateSpace(name: RowDrag.space)
     }
 
     /// Handle, icon, name, where it shows, chevron, switch: the trailing parts end at one edge in every row.
@@ -100,19 +101,24 @@ struct SettingsPages: View {
         HStack(spacing: Theme.gap) {
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
+                // The whole strip grabs the row, not only the lines.
+                .frame(width: 14).frame(maxHeight: .infinity)
+                .padding(.horizontal, 3).contentShape(.rect)
                 .help("Drag to reorder").accessibilityHidden(true)
-            Button { store.push(.provider(p.id)) } label: {
+            Button { if !drag.suppressesClick { store.push(.provider(p.id)) } } label: {
                 CardRow(p.name, provider: p) {
                     Text(summary(p)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     Chevron()
                 }
                 .contentShape(.rect)
-            }.buttonStyle(.plain).help("Choose what \(p.name) shows")
+            }.buttonStyle(RowButtonStyle()).help("Choose what \(p.name) shows")
             Toggle("Use \(p.name)", isOn: Binding(get: { !store.preferences.disabled.contains(p.id) },
                                                  set: { store.setEnabled($0, p) }))
                 .labelsHidden().toggleStyle(AccentSwitch())
         }
-        .reorderable(p, store: store, dragging: $dragging)
+        .fixedSize(horizontal: false, vertical: true)
+        .contentShape(.rect)
+        .reorderable(p, in: store.active.map(\.id), drag: drag, store: store, radius: 10, inset: Theme.pad)
     }
 
     /// Where a provider shows, in a few words.
