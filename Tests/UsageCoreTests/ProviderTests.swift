@@ -27,10 +27,35 @@ private func provider(_ id: String) throws -> Provider {
       0% used
       /limit-reset to use your full reset · 2 left · use by Dec 10
       """)
-    #expect(usage.limits.map(\.used) == [62, 13])
+    #expect(usage.limits.map(\.used) == [62, 13, 0])
+    #expect(usage.limits.last?.id == "weekly_sonnet")
+    #expect(usage.limits.last?.label == "Sonnet · Weekly")
     #expect(usage.limits.first?.reset == "12:20pm (Europe/Paris)")
     #expect(usage.resets == 2)
     #expect(try p.resetCommand().steps?.first?.command == "/limit-reset")
+}
+
+// Claude Code 2.1 on a Max plan, as /usage draws it: the Fable week has its own limit.
+@Test func claudeModelWeeks() throws {
+    let usage = try provider("claude").parse("""
+      Current session
+      ████┃                                              10% used
+      Resets 4:30am (Europe/Berlin) · 28m of 5h
+      Current week (all models)
+      ████████████████████████┃                          49% used
+      Resets Dec 19 at 3pm (Europe/Berlin) · day 4 of 7
+      Current week (Fable)
+      █▌                      ┃                          3% used
+      Resets Dec 19 at 3pm (Europe/Berlin)
+      What's contributing to your usage?
+      67%  Start fresh when you switch tasks · run /clear
+      """)
+    #expect(usage.limits.map(\.id) == ["5h", "weekly", "weekly_fable"])
+    #expect(usage.limits.map(\.used) == [10, 49, 3])
+    let fable = try #require(usage.limits.last)
+    #expect(fable.label == "Fable · Weekly")
+    #expect(fable.reset == "Dec 19 at 3pm (Europe/Berlin)")
+    #expect(fable.window == 604800)
 }
 
 @Test func codexUsesReportedWindowsAndCredits() throws {

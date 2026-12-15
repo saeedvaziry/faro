@@ -16,6 +16,24 @@ return {
         return meter(section(text, "current week %(all models%)", "current week")
                   or section(text, "current week[ \n]", "current week"))
     end,
+    -- Per-model weeks, such as "Current week (Fable)" or "Current week (Sonnet only)".
+    windows = function(text)
+        local result, seen = {}, {}
+        for name in text:gmatch("[Cc]urrent week %(([^)\n]+)%)") do
+            local model = name:gsub("%s+only$", "")
+            local id = "weekly_" .. model:lower():gsub("[^%w]+", "_")
+            if model:lower() ~= "all models" and not seen[id] then
+                seen[id] = true
+                local heading = "current week %(" .. name:lower():gsub("%p", "%%%0") .. "%)"
+                local limit = meter(section(text, heading, "current week"))
+                if limit then
+                    limit.id, limit.label, limit.window = id, model .. " · Weekly", 604800
+                    result[#result+1] = limit
+                end
+            end
+        end
+        return result
+    end,
     resets = function(text)
         local count = text:lower():match("(%d+) [^\n]-resets? available")
                    or text:match("/limit%-reset[^\n]-(%d+) left")
