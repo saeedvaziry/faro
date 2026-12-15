@@ -182,8 +182,10 @@
 .panel button:focus-visible {
   outline-offset: -1px;
 }
+/* The desktop keeps one height on every screen: a longer page scrolls inside the panel, like the
+   app's capped height. */
 .panel .rows {
-  max-height: 46.5em;
+  max-height: 31em;
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -661,20 +663,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 1;
-}
-.monitor:has(.panel[data-view='settings']) {
-  height: auto;
-  min-height: 612px;
-  aspect-ratio: auto;
-  padding-bottom: 24px;
-}
-.monitor:has(.panel[data-view='usage'] .mini, .panel[data-view='scripts'] .review) {
-  aspect-ratio: auto;
-  padding-bottom: 24px;
-}
-.monitor:has(.panel[data-view='usage'] .mac-row:nth-child(6)) {
-  aspect-ratio: auto;
-  padding-bottom: 24px;
 }
 @media (max-width: 1210px) {
   .finder span:nth-last-child(-n + 2) {

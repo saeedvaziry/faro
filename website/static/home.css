@@ -65,7 +65,8 @@ h1 {
   box-shadow:
     0 32px 68px -20px #0132483b,
     0 6px 12px -4px #0623351c;
-  min-height: 500px;
+  /* Tall enough for the longest preview screen, so the desktop never changes height. */
+  min-height: 540px;
   aspect-ratio: 2.06;
   overflow: hidden;
   background: #5cb3c5;
@@ -316,7 +317,7 @@ h1 {
   }
   .monitor {
     border-radius: 21px;
-    min-height: 496px;
+    min-height: 540px;
   }
 }
 @media (max-width: 600px) {

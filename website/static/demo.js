@@ -21,6 +21,8 @@
   // share of the window elapsed, refill text, and optional run-out estimate.
   const hour = (used, elapsed, refill, ends) => ({ name: '5 hours', used, elapsed, refill, ends })
   const week = (used, elapsed, refill, ends) => ({ name: 'Weekly', used, elapsed, refill, ends })
+  // Bar ships six providers. The preview keeps three, so every screen fits the same frame.
+  const shipped = 6
   const tool = (name, icon, cmd, windows, urgent, pinned = false, visible = false, credits = 0) => ({
     name,
     icon,
@@ -55,7 +57,6 @@
           true,
           1,
         ),
-        tool('Grok', 'grok', 'grok → /usage', [week(38, 60, 'Fri 16:36')], 0),
         tool(
           'Antigravity',
           'antigravity',
@@ -64,20 +65,6 @@
           1,
           false,
           true,
-        ),
-        tool(
-          'OpenCode Go',
-          'opencode',
-          'opencode api experimental.usage.limits',
-          [hour(12, 30, 'in 3h 30m'), week(8, 28, 'Sun 22:22')],
-          0,
-        ),
-        tool(
-          'GitHub Copilot',
-          'copilot',
-          'copilot → /usage',
-          [week(36, 59, 'Fri 18:16'), { name: 'Monthly', used: 20, elapsed: 45, refill: '1. Jan' }],
-          0,
         ),
       ],
       prefs: { left: false, colors: true, icons: true, alerts: false, alertAt: 0, minutes: 15, shortcut: standard },
@@ -288,7 +275,7 @@
       : ''
     // The app lists every built-in provider; the preview shows a few, to keep the panel short.
     const shown = builtins.slice(0, 3),
-      more = builtins.length - shown.length
+      more = shipped - shown.length
     const built = group(
       'Built in',
       shown
@@ -297,7 +284,7 @@
             `<div class="option lua-option">${chip(t.icon)}${t.name}<span class="opt-right">${t.cmd.split(' ')[0]}</span></div>`,
         )
         .join('') + (more > 0 ? `<div class="option more">and ${more} more</div>` : ''),
-      builtins.length,
+      shipped,
     )
     const make = group(
       'Make your own',
