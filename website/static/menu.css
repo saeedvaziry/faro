@@ -624,6 +624,29 @@
 .lua-option {
   justify-content: start;
 }
+.option .small-btn.opt-right {
+  color: var(--text);
+  overflow: visible;
+}
+.option.more {
+  color: var(--muted);
+  font-size: 0.923em;
+  min-height: 2.1em;
+}
+.option .tool-name {
+  flex: 0 1 11em;
+  font: inherit;
+  font-size: 0.923em;
+  color: var(--text);
+  background: var(--slot);
+  border: 0;
+  border-radius: 0.42em;
+  height: 1.84em;
+  padding: 0 0.6em;
+}
+.option .tool-name::placeholder {
+  color: var(--muted);
+}
 .review {
   padding: 0 0.77em 0.77em;
 }

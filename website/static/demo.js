@@ -82,6 +82,7 @@
       ],
       prefs: { left: false, colors: true, icons: true, alerts: false, minutes: 15, shortcut: standard },
       script: 'empty',
+      toolName: '',
       fresh: false,
     }
   }
@@ -283,22 +284,32 @@
           '1',
         )
       : ''
+    // The app lists every built-in provider; the preview shows a few, to keep the panel short.
+    const shown = builtins.slice(0, 3),
+      more = builtins.length - shown.length
     const built = group(
       'Built in',
-      builtins
+      shown
         .map(
           (t) =>
             `<div class="option lua-option">${chip(t.icon)}${t.name}<span class="opt-right">${t.cmd.split(' ')[0]}</span></div>`,
         )
-        .join(''),
+        .join('') + (more > 0 ? `<div class="option more">and ${more} more</div>` : ''),
       builtins.length,
+    )
+    const make = group(
+      'Make your own',
+      `<label class="option">Tool<input class="opt-right tool-name" data-field="tool" placeholder="CLI name, optional" value="${state.toolName.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')}" autocomplete="off" spellcheck="false"></label>
+   <div class="option">Claude Code<button class="small-btn opt-right" data-do="agent" data-agent="Claude Code">Start</button></div>
+   <div class="option">Codex<button class="small-btn opt-right" data-do="agent" data-agent="Codex">Start</button></div>
+   <div class="option">Prompt for any agent<button class="small-btn opt-right" data-do="prompt">Copy</button></div>`,
     )
     return (
       heading('Lua providers') +
       `<div class="rows scripts-body">
-    <p>Add a .lua file to the providers folder, then reload. Enable only scripts you trust. They can run commands as you.</p>
+    <p>Every provider is a .lua file in the providers folder. Enable only scripts you trust: they can run commands as you.</p>
     <div class="pair"><button class="small-btn" data-do="folder">${svg('folder')}Open folder</button><button class="small-btn" data-do="reload">${svg('refresh')}Reload</button></div>
-    ${script}${built}
+    ${script}${built}${make}
    </div>` +
       footer('~/Library/Application Support/Bar/Providers')
     )
@@ -538,6 +549,21 @@
         tools.push(tool('Meadow', 'sparkle', 'printf', [{ name: '5 hours', used: 34 }], 0, false, true))
         status('Meadow added to the sample overview')
         break
+      case 'agent':
+        status(`Preview only. In Bar, this opens Terminal with ${data.agent} and the bar-provider skill.`)
+        return
+      case 'prompt': {
+        const name = state.toolName.trim() || 'a CLI I use (ask me which one)'
+        navigator.clipboard
+          ?.writeText(
+            `Use the bar-provider skill to make a Bar provider for ${name}. Test it with Bar's check command before you finish.`,
+          )
+          .then(
+            () => status('Prompt copied. Paste it into your coding agent in the providers folder.'),
+            () => status('Copying needs clipboard access in this browser.'),
+          )
+        return
+      }
       case 'disable':
         state.script = 'found'
         state.tools = tools.filter((t) => t.icon !== 'sparkle')
@@ -552,6 +578,9 @@
         return
     }
     render('keep')
+  })
+  panel.addEventListener('input', (e) => {
+    if (e.target.dataset.field === 'tool') state.toolName = e.target.value
   })
   panel.addEventListener('change', (e) => {
     if (e.target.dataset.pref === 'minutes') {

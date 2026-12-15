@@ -218,8 +218,9 @@ struct SettingsPages: View {
                 copyButton(prompt, key: "prompt")
             }
             Divider()
-            CardRow("Folder", subtitle: folder.path) {
-                Button("Terminal") { ProviderKit.openInTerminal(folder) }
+            CardRow("Folder", subtitle: folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) {
+                Button { ProviderKit.openInTerminal(folder) } label: { Image(systemName: "apple.terminal") }
+                    .help("Open in Terminal").accessibilityLabel("Open in Terminal")
                 copyButton(folder.path, key: "path")
             }
         }.controlSize(.small)
