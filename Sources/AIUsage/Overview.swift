@@ -3,6 +3,7 @@ import UsageCore
 
 struct Overview: View {
     let store: UsageStore
+    @State private var dragging: ProviderDrag?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -19,6 +20,7 @@ struct Overview: View {
                 ForEach(shown) { provider in
                     Button { store.push(.detail(provider.id)) } label: { row(provider, now: context.date, last: provider.id == shown.last?.id) }
                         .buttonStyle(HoverStyle(radius: 10))
+                        .reorderable(provider, store: store, dragging: $dragging, radius: 10)
                 }
             }
         }

@@ -6,7 +6,7 @@ struct SettingsPages: View {
     @Bindable var store: UsageStore
     let page: Page
     @State private var review: String?
-    @State private var dragging: String?
+    @State private var dragging: ProviderDrag?
     @State private var tool = ""
     @State private var copied: String?
 
@@ -95,9 +95,12 @@ struct SettingsPages: View {
         }
     }
 
-    /// Icon, name, where it shows, chevron, switch: the trailing parts end at one edge in every row.
+    /// Handle, icon, name, where it shows, chevron, switch: the trailing parts end at one edge in every row.
     private func providerRow(_ p: Provider) -> some View {
         HStack(spacing: Theme.gap) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 11, weight: .medium)).foregroundStyle(.tertiary)
+                .help("Drag to reorder").accessibilityHidden(true)
             Button { store.push(.provider(p.id)) } label: {
                 CardRow(p.name, provider: p) {
                     Text(summary(p)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
@@ -109,14 +112,7 @@ struct SettingsPages: View {
                                                  set: { store.setEnabled($0, p) }))
                 .labelsHidden().toggleStyle(AccentSwitch())
         }
-        .background(dragging == p.id ? Theme.fill : .clear)
-        .onDrag {
-            dragging = p.id
-            return NSItemProvider(object: p.id as NSString)
-        }
-        .onDrop(of: [.text], delegate: Reorder(target: p.id, store: store, dragging: $dragging))
-        .accessibilityAction(named: "Move up") { store.move(p, by: -1) }
-        .accessibilityAction(named: "Move down") { store.move(p, by: 1) }
+        .reorderable(p, store: store, dragging: $dragging)
     }
 
     /// Where a provider shows, in a few words.
@@ -263,22 +259,5 @@ struct SettingsPages: View {
                 Button("Trust and enable") { store.toggleTrust(p); review = nil }
             }.controlSize(.small).padding(.vertical, 10)
         }
-    }
-}
-
-/// Moves a provider while it is dragged over another row.
-private struct Reorder: DropDelegate {
-    let target: String
-    let store: UsageStore
-    @Binding var dragging: String?
-
-    func dropEntered(info: DropInfo) {
-        guard let dragging, dragging != target else { return }
-        withAnimation(.smooth(duration: 0.2)) { store.move(dragging, to: target) }
-    }
-    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
-    func performDrop(info: DropInfo) -> Bool {
-        dragging = nil
-        return true
     }
 }
