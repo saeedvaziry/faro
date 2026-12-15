@@ -1,240 +1,246 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import UsageCore
 
 struct SettingsPages: View {
     @Bindable var store: UsageStore
     let page: Page
     @State private var review: String?
+    @State private var dragging: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 0) {
             switch page {
             case .settings: settings
-            case .bar: bar
-            case .layout: layout
             case .scripts: scripts
+            case .provider(let id): if let p = store.provider(id) { providerSettings(p) }
             default: EmptyView()
             }
         }
-        .padding(.horizontal, 4).padding(.bottom, 4)
-        .toggleStyle(.switch).controlSize(.small)
     }
 
     @ViewBuilder private var settings: some View {
-        SettingsGroup {
-            link("Menu bar", symbol: "menubar.rectangle", value: "\(store.pinned.count) pinned", page: .bar)
-            Divider()
-            link("Menu layout", symbol: "slider.horizontal.3", value: "\(store.visible.count) shown", page: .layout)
-            Divider()
-            link("Lua providers", symbol: "chevron.left.forwardslash.chevron.right", page: .scripts)
-        }
-        SettingsGroup {
-            HStack {
-                Text("Percentages")
-                Spacer()
+        SectionHeading(title: "General", first: true)
+        Card {
+            CardRow("Percentages") {
                 Picker("Percentages", selection: $store.preferences.remaining) {
                     Text("Used").tag(false)
-                    Text("Remaining").tag(true)
-                }.labelsHidden().pickerStyle(.segmented).frame(width: 164)
-            }.frame(height: 40)
+                    Text("Left").tag(true)
+                }.labelsHidden().pickerStyle(.segmented).fixedSize()
+            }
             Divider()
-            HStack {
-                Text("Refresh")
-                Spacer()
+            SwitchRow(title: "Color bars by pace", isOn: $store.preferences.paceColors)
+            Divider()
+            SwitchRow(title: "Alert when a tool will run out", isOn: Binding(
+                get: { store.preferences.alerts }, set: { store.setAlerts($0) }))
+            Divider()
+            CardRow("Refresh") {
                 Picker("Refresh", selection: $store.preferences.minutes) {
                     Text("Manually").tag(0)
                     ForEach([5, 15, 30, 60], id: \.self) { Text("Every \($0) min").tag($0) }
-                }.labelsHidden().fixedSize()
-            }.frame(height: 40)
+                }.labelsHidden().frame(width: 124)
+            }
             Divider()
-            HStack(spacing: 5) {
-                Text("Global shortcut")
-                Spacer()
-                Button(store.recording ? "Press shortcut…" : store.preferences.shortcut?.label ?? "Record") {
-                    if store.recording { store.cancelRecording() } else { store.record() }
-                }.buttonStyle(.bordered).font(.system(size: 13, weight: .medium))
-                if store.preferences.shortcut != nil || store.recording {
-                    Button { store.applyShortcut(nil) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                        .buttonStyle(.plain).help("Remove shortcut").accessibilityLabel("Remove shortcut")
+            CardRow("Open menu") {
+                if store.preferences.shortcut != nil && !store.recording {
+                    Button { store.applyShortcut(nil) } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    }.buttonStyle(.plain).help("Remove shortcut").accessibilityLabel("Remove shortcut")
                 }
-            }.frame(height: 40)
-            if let error = store.shortcutError { Text(error).font(.caption).foregroundStyle(.secondary).padding(.bottom, 8) }
+                Button {
+                    if store.recording { store.cancelRecording() } else { store.record() }
+                } label: {
+                    Text(store.recording ? "Press keys…" : store.preferences.shortcut?.label ?? "Record")
+                        .frame(width: 108)
+                }.controlSize(.small)
+            }
         }
-        HStack {
-            Text("ai-usage").foregroundStyle(.secondary)
-            Spacer()
-            Button("Quit ai-usage") { NSApplication.shared.terminate(nil) }.buttonStyle(.bordered)
-        }.padding(.horizontal, 7)
-    }
+        SectionHeading(title: "Menu bar")
+        Card {
+            SwitchRow(title: "Show icons", isOn: $store.preferences.menuBarIcons)
+        }
 
-    private func link(_ title: String, symbol: String, value: String = "", page: Page) -> some View {
-        Button { store.push(page) } label: {
-            HStack(spacing: 9) {
-                Image(systemName: symbol).frame(width: 20)
-                Text(title)
-                Spacer()
-                Text(value).font(.system(size: 12)).foregroundStyle(.secondary)
-                Chevron()
-            }.frame(height: 41).padding(.horizontal, 5)
-        }.buttonStyle(HoverStyle())
-    }
+        if let message = store.shortcutError ?? store.alertError {
+            Text(message).font(.system(size: 11)).foregroundStyle(.secondary)
+                .padding(.horizontal, Theme.pad).padding(.top, 6)
+        }
 
-    @ViewBuilder private var bar: some View {
-        Text("Pick a limit for each icon. Hide all to show only the app icon.")
-            .foregroundStyle(.secondary).padding(.horizontal, 6).fixedSize(horizontal: false, vertical: true)
-        SettingsGroup {
+        SectionHeading(title: "Providers", detail: "Drag to reorder")
+        Card {
             ForEach(store.active) { p in
                 if p.id != store.active.first?.id { Divider() }
+                providerRow(p)
+            }
+        }
+    }
+
+    /// Icon, name, where it shows, chevron, switch: the trailing parts end at one edge in every row.
+    private func providerRow(_ p: Provider) -> some View {
+        HStack(spacing: 8) {
+            Button { store.push(.provider(p.id)) } label: {
                 HStack(spacing: 8) {
-                    ProviderIcon(provider: p, size: 18)
-                    Text(p.name).lineLimit(1)
-                    Spacer()
-                    BarPicker(store: store, provider: p)
-                }.frame(height: 43)
-            }
+                    ProviderTile(provider: p, size: 20)
+                    Text(p.name).lineLimit(1).layoutPriority(1)
+                    Spacer(minLength: 8)
+                    Text(summary(p)).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    Chevron()
+                }
+                .frame(minHeight: 32).contentShape(.rect)
+            }.buttonStyle(.plain).help("Choose what \(p.name) shows")
+            Toggle("Use \(p.name)", isOn: Binding(get: { !store.preferences.disabled.contains(p.id) },
+                                                 set: { store.setEnabled($0, p) }))
+                .labelsHidden().toggleStyle(AccentSwitch())
         }
-        if !store.pinned.isEmpty {
-            HStack {
-                Text("Preview").foregroundStyle(.secondary)
-                Spacer()
-                Image(nsImage: Brand.statusImage(for: store).0).resizable().scaledToFit().frame(maxHeight: 20)
-            }.padding(.horizontal, 7)
+        .font(.system(size: 13))
+        .background(dragging == p.id ? Theme.fill : .clear)
+        .onDrag {
+            dragging = p.id
+            return NSItemProvider(object: p.id as NSString)
         }
+        .onDrop(of: [.text], delegate: Reorder(target: p.id, store: store, dragging: $dragging))
+        .accessibilityAction(named: "Move up") { store.move(p, by: -1) }
+        .accessibilityAction(named: "Move down") { store.move(p, by: 1) }
     }
 
-    @ViewBuilder private var layout: some View {
-        SettingsGroup {
-            HStack {
-                Text("Sort by")
-                Spacer()
-                Picker("Sort by", selection: $store.preferences.sort) {
-                    ForEach(SortOrder.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.labelsHidden().fixedSize()
-            }.frame(height: 38)
-            Divider()
-            SettingSwitch(title: "Reset times", isOn: $store.preferences.showResetTimes)
-            Divider()
-            SettingSwitch(title: "Available resets", isOn: $store.preferences.showResetCounts)
+    /// Where a provider shows, in a few words.
+    private func summary(_ p: Provider) -> String {
+        if store.readings[p.id]?.issue?.hasSuffix("not found") == true { return "Not installed" }
+        if store.preferences.disabled.contains(p.id) { return "Off" }
+        let usage = store.readings[p.id]?.usage
+        let bar = Slot.limits(store.preferences.menuBarSlots(p.id), in: usage, now: .now)
+            .map { Slot.title($0.id, in: usage) }
+        if !bar.isEmpty { return bar.joined(separator: ", ") }
+        return store.preferences.overviewSlots(p.id).isEmpty ? "Hidden" : "Overview only"
+    }
+
+    /// One row per window, with a switch for the menu bar and one for the overview.
+    @ViewBuilder private func providerSettings(_ p: Provider) -> some View {
+        let usage = store.readings[p.id]?.usage
+        let ids = [Slot.urgent] + (usage?.limits.map(\.id) ?? [])
+        HStack {
+            Text("Window").fontWeight(.medium)
+            Spacer()
+            Text("Menu bar").frame(width: 56)
+            Text("Overview").frame(width: 56)
         }
-        SettingsGroup {
-            ForEach(store.active) { p in
-                if p.id != store.active.first?.id { Divider() }
-                HStack(spacing: 6) {
-                    ProviderIcon(provider: p, size: 18)
-                    Button { store.push(.detail(p.id)) } label: {
-                        HStack(spacing: 5) { Text(p.name).lineLimit(1); Chevron(); Spacer(minLength: 0) }
-                            .frame(height: 31).padding(.horizontal, 4)
-                    }.buttonStyle(HoverStyle())
-                    ForEach([-1, 1], id: \.self) { offset in
-                        Button { store.move(p, by: offset) } label: {
-                            Image(systemName: offset < 0 ? "arrow.up" : "arrow.down").frame(width: 22, height: 24)
-                        }.buttonStyle(HoverStyle()).accessibilityLabel("Move \(p.name) \(offset < 0 ? "up" : "down")")
-                            .disabled(p.id == (offset < 0 ? store.active.first?.id : store.active.last?.id))
+        .font(.system(size: 11)).foregroundStyle(.secondary)
+        .padding(.horizontal, Theme.pad * 2).padding(.bottom, 3)
+        Card {
+            ForEach(ids, id: \.self) { id in
+                if id != ids.first { Divider() }
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Slot.title(id, in: usage)).lineLimit(1)
+                        if id == Slot.urgent {
+                            Text("Follows the tightest window").font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
                     }
-                    Toggle("Show \(p.name)", isOn: Binding(get: { !store.preferences.hidden.contains(p.id) }, set: { on in
-                        if on {
-                            store.preferences.hidden.remove(p.id)
-                            store.refresh(p)
-                        } else { store.preferences.hidden.insert(p.id) }
-                    })).labelsHidden().padding(.leading, 5)
-                }.frame(height: 41)
+                    Spacer(minLength: 8)
+                    Toggle("\(Slot.title(id, in: usage)) in menu bar", isOn: store.showing(p.id, id, in: .menuBar))
+                        .labelsHidden().toggleStyle(AccentSwitch()).frame(width: 56)
+                    Toggle("\(Slot.title(id, in: usage)) in overview", isOn: store.showing(p.id, id, in: .overview))
+                        .labelsHidden().toggleStyle(AccentSwitch()).frame(width: 56)
+                }
+                .font(.system(size: 13)).frame(minHeight: 36)
             }
         }
-        Text("Select a provider to choose its limits. Arrows set the custom menu and menu bar order.")
-            .font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 6)
-            .fixedSize(horizontal: false, vertical: true)
+        if usage == nil {
+            Text("\(p.name)’s other windows appear here after its first reading.")
+                .font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, Theme.pad).padding(.top, 6)
+        }
+
+        SectionHeading(title: "Alerts")
+        Card {
+            CardRow("Pace alerts") {
+                if !store.preferences.alerts {
+                    Text("Off in Settings").font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                Toggle("Pace alerts", isOn: Binding(
+                    get: { store.preferences.alerts && !store.preferences.mutedAlerts.contains(p.id) },
+                    set: { on in
+                        if on { store.preferences.mutedAlerts.remove(p.id) }
+                        else { store.preferences.mutedAlerts.insert(p.id) }
+                    }))
+                .labelsHidden().toggleStyle(AccentSwitch()).disabled(!store.preferences.alerts)
+            }
+        }
     }
 
     @ViewBuilder private var scripts: some View {
         Text("Add a .lua file to the providers folder, then reload. Enable only scripts you trust: they can run commands as you.")
-            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: 12)).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.pad)
         HStack {
             Button("Open folder", systemImage: "folder") { NSWorkspace.shared.open(store.scripts) }
             Spacer()
             Button("Reload", systemImage: "arrow.clockwise") { review = nil; store.reload() }.disabled(store.busy)
-        }.controlSize(.regular)
-        ForEach(store.catalog.issues, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
-        ForEach(store.ordered.filter { $0.scriptURL != nil }) { p in
-            SettingsGroup {
-                HStack {
-                    ProviderIcon(provider: p)
-                    VStack(alignment: .leading) {
-                        Text(p.name).fontWeight(.medium)
-                        Text(p.scriptURL?.lastPathComponent ?? "").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if store.trusted(p) {
-                        Button("Disable") { store.toggleTrust(p) }.disabled(store.readings[p.id]?.busy == true)
-                    } else {
-                        Button("Review") { review = review == p.id ? nil : p.id }
-                    }
-                }.padding(.vertical, 9)
-                if review == p.id {
-                    Text("This script can run \(p.cli) with its own arguments. Review the file before enabling it.")
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack {
-                        Button("Show file") { if let url = p.scriptURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
-                        Spacer()
-                        Button("Trust and enable") { store.toggleTrust(p); review = nil }.buttonStyle(.borderedProminent)
-                    }.padding(.vertical, 9)
+        }.controlSize(.small).padding(.horizontal, Theme.pad).padding(.top, 8)
+        ForEach(store.catalog.issues, id: \.self) {
+            Text($0).font(.system(size: 11)).foregroundStyle(.secondary).padding(.horizontal, Theme.pad).padding(.top, 6)
+        }
+        let custom = store.ordered.filter { $0.scriptURL != nil }
+        if !custom.isEmpty {
+            SectionHeading(title: "Your scripts", detail: "\(custom.count)")
+            Card {
+                ForEach(custom) { p in
+                    if p.id != custom.first?.id { Divider() }
+                    script(p)
                 }
             }
         }
-        Text("Built-in providers").font(.headline).padding(.top, 4)
-        ForEach(store.ordered.filter { $0.scriptURL == nil }) { p in
-            HStack {
-                ProviderIcon(provider: p, size: 17)
+        SectionHeading(title: "Built in", detail: "\(store.ordered.count - custom.count)")
+        Card {
+            ForEach(store.ordered.filter { $0.scriptURL == nil }) { p in
+                if p.id != store.ordered.first(where: { $0.scriptURL == nil })?.id { Divider() }
+                HStack(spacing: 8) {
+                    ProviderTile(provider: p, size: 20)
+                    Text(p.name)
+                    Spacer()
+                    Text(p.cli).font(.system(size: 12)).foregroundStyle(.secondary)
+                }.font(.system(size: 13)).frame(minHeight: 32)
+            }
+        }
+    }
+
+    @ViewBuilder private func script(_ p: Provider) -> some View {
+        HStack(spacing: 8) {
+            ProviderTile(provider: p, size: 20)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(p.name)
-                Spacer()
-                Text(p.cli).foregroundStyle(.secondary)
-            }.padding(.horizontal, 4)
-        }
-    }
-}
-
-struct BarPicker: View {
-    let store: UsageStore
-    let provider: Provider
-    private var choices: [BarDisplay] {
-        let limits = store.readings[provider.id]?.usage?.limits ?? []
-        var choices: [BarDisplay] = [.hidden, .icon, .automatic]
-        if limits.isEmpty || limits.contains(where: { $0.id == "5h" }) { choices.append(.fiveHour) }
-        if limits.isEmpty || limits.contains(where: { $0.id == "weekly" }) { choices.append(.weekly) }
-        if choices.contains(.fiveHour) && choices.contains(.weekly) { choices.append(.both) }
-        for limit in limits where limit.id != "5h" && limit.id != "weekly" {
-            choices.append(.window(limit.id, limit.label))
-        }
-        let selected = store.display(provider)
-        if !choices.contains(selected) { choices.append(selected) }
-        return choices
-    }
-    var body: some View {
-        Picker("\(provider.name) in menu bar", selection: Binding(get: { store.display(provider) }, set: { choice in
-            store.preferences.bar[provider.id] = choice
-            if choice != .hidden && store.readings[provider.id]?.usage == nil { store.refresh(provider) }
-        })) {
-            ForEach(choices, id: \.self) { Text($0.title).tag($0) }
-        }.labelsHidden().frame(width: 142)
-    }
-}
-
-struct SettingSwitch: View {
-    let title: String
-    @Binding var isOn: Bool
-    var body: some View {
-        HStack {
-            Text(title)
+                Text(p.scriptURL?.lastPathComponent ?? "").font(.system(size: 11)).foregroundStyle(.secondary)
+            }
             Spacer()
-            Toggle(title, isOn: $isOn).labelsHidden().toggleStyle(.switch)
-        }.frame(height: 38)
+            if store.trusted(p) {
+                Button("Disable") { store.toggleTrust(p) }.disabled(store.readings[p.id]?.busy == true)
+            } else {
+                Button("Review") { review = review == p.id ? nil : p.id }
+            }
+        }.font(.system(size: 13)).controlSize(.small).frame(minHeight: 40)
+        if review == p.id {
+            Text("This script can run \(p.cli) with its own arguments. Review the file before enabling it.")
+                .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Show file") { if let url = p.scriptURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+                Spacer()
+                Button("Trust and enable") { store.toggleTrust(p); review = nil }
+            }.controlSize(.small).padding(.vertical, 10)
+        }
     }
 }
 
-struct SettingsGroup<Content: View>: View {
-    @ViewBuilder var content: Content
-    var body: some View {
-        VStack(spacing: 0) { content }.frame(maxWidth: .infinity)
-            .padding(.horizontal, 12).padding(.vertical, 3)
-            .background(.primary.opacity(0.055), in: .rect(cornerRadius: 15))
+/// Moves a provider while it is dragged over another row.
+private struct Reorder: DropDelegate {
+    let target: String
+    let store: UsageStore
+    @Binding var dragging: String?
+
+    func dropEntered(info: DropInfo) {
+        guard let dragging, dragging != target else { return }
+        withAnimation(.smooth(duration: 0.2)) { store.move(dragging, to: target) }
+    }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+    func performDrop(info: DropInfo) -> Bool {
+        dragging = nil
+        return true
     }
 }

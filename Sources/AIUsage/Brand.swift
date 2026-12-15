@@ -15,42 +15,47 @@ import UsageCore
         return image
     }
 
-    static func color(_ icon: String) -> Color {
-        switch icon {
-        case "claude": Color(red: 0.87, green: 0.41, blue: 0.24)
-        case "codex": Color(red: 0.12, green: 0.51, blue: 0.97)
-        case "grok": .primary
-        case "antigravity": Color(red: 0.43, green: 0.36, blue: 0.92)
-        case "opencode": Color(red: 0.04, green: 0.60, blue: 0.53)
-        case "copilot": Color(red: 0.81, green: 0.25, blue: 0.50)
-        default: .accentColor
-        }
-    }
-
     static func statusImage(for store: UsageStore) -> (NSImage, String) {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+        // Values take their natural width. The panel stays where it opened while
+        // it is open (see AppDelegate.position), so a changing width never moves it.
+        let slash = NSAttributedString(string: "/", attributes: attributes)
+        let slashWidth = ceil(slash.size().width) + 6
+        let icons = store.preferences.menuBarIcons
+        let now = Date()
         var width: CGFloat = 0
         var descriptions = [String]()
-        var components: [(CGFloat, NSImage, NSAttributedString)] = []
+        var items: [(icon: NSImage?, x: CGFloat, values: [NSAttributedString])] = []
         for p in store.pinned {
-            let limits = store.display(p).limits(in: store.readings[p.id]?.usage)
-            let labels = limits.map { limit in
-                limit.map { "\($0.percent(remaining: store.preferences.remaining))%" } ?? "–"
-            }
-            let value = labels.joined(separator: " / ")
-            let text = NSAttributedString(string: value, attributes: [.font: font, .foregroundColor: NSColor.black])
-            if width > 0 { width += 9 }
-            components.append((width, image(p.icon), text))
-            width += 16 + (value.isEmpty ? 0 : ceil(text.size().width) + 4)
-            let details = zip(limits, labels).map { "\($0?.label ?? ""): \($1)" }.joined(separator: ", ")
+            let usage = store.readings[p.id]?.usage
+            let slots = Slot.limits(store.preferences.menuBarSlots(p.id), in: usage, now: now)
+            let labels = slots.map { $0.limit.map { "\($0.percent(remaining: store.preferences.remaining))%" } ?? "–" }
+            if width > 0 { width += 8 }
+            items.append((icons ? image(p.icon) : nil, width, labels.map { NSAttributedString(string: $0, attributes: attributes) }))
+            if icons { width += 16 + 3 }
+            width += labels.reduce(0) { $0 + ceil(NSAttributedString(string: $1, attributes: attributes).size().width) }
+                + CGFloat(max(0, labels.count - 1)) * slashWidth
+            let details = zip(slots, labels).map { "\(Slot.title($0.id, in: usage)): \($1)" }.joined(separator: ", ")
             descriptions.append(p.name + (details.isEmpty ? "" : " — " + details))
         }
-        guard !components.isEmpty else { return (image("gauge.with.dots.needle.67percent"), "ai-usage") }
-        let items = components
+        guard !items.isEmpty else { return (image("gauge.with.dots.needle.67percent"), AppInfo.name) }
         let result = NSImage(size: NSSize(width: width, height: 20), flipped: false) { _ in
-            for (x, icon, text) in items {
-                icon.draw(in: NSRect(x: x, y: 2, width: 16, height: 16))
-                text.draw(at: NSPoint(x: x + 20, y: floor((20 - text.size().height) / 2)))
+            for item in items {
+                var x = item.x
+                if let icon = item.icon {
+                    icon.draw(in: NSRect(x: x, y: 2, width: 16, height: 16))
+                    x += 19
+                }
+                for (index, value) in item.values.enumerated() {
+                    if index > 0 {
+                        slash.draw(at: NSPoint(x: x + 3, y: floor((20 - slash.size().height) / 2)))
+                        x += slashWidth
+                    }
+                    let size = value.size()
+                    value.draw(at: NSPoint(x: x, y: floor((20 - size.height) / 2)))
+                    x += ceil(size.width)
+                }
             }
             return true
         }
@@ -59,25 +64,34 @@ import UsageCore
     }
 }
 
-struct ProviderIcon: View {
-    let provider: Provider
-    var size: CGFloat = 21
-    var body: some View {
-        Image(nsImage: Brand.image(provider.icon))
-            .resizable().renderingMode(.template).scaledToFit()
-            .foregroundStyle(Brand.color(provider.icon))
-            .frame(width: size, height: size).accessibilityHidden(true)
+enum AppInfo {
+    static let name = "Bar"
+    static var isDev: Bool { Bundle.main.bundleIdentifier != "com.usebar.app" }
+    static var folder: String { isDev ? "Bar Dev" : "Bar" }
+    static var version: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String).map { isDev ? "\($0) dev" : $0 } ?? "dev"
     }
-}
 
-struct AppMark: View {
-    var body: some View {
-        ZStack {
-            ForEach(0..<2, id: \.self) { i in
-                Circle().trim(from: 0, to: i == 0 ? 0.79 : 0.58)
-                    .stroke(i == 0 ? Color.blue : Color.teal, style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-                    .padding(i == 0 ? 2 : 7).rotationEffect(.degrees(-90))
-            }
-        }.frame(width: 27, height: 27).accessibilityHidden(true)
+    private static let legacy = URL.applicationSupportDirectory.appending(path: "ai-usage")
+
+    /// The app's support folder. The first launch copies Lua providers from the
+    /// folder used while the app was called ai-usage.
+    static func supportDirectory() -> URL {
+        let url = URL.applicationSupportDirectory.appending(path: folder)
+        let files = FileManager.default
+        let scripts = url.appending(path: "Providers"), old = legacy.appending(path: "Providers")
+        if !files.fileExists(atPath: scripts.path), files.fileExists(atPath: old.path) {
+            try? files.createDirectory(at: url, withIntermediateDirectories: true)
+            try? files.copyItem(at: old, to: scripts)
+        }
+        return url
+    }
+
+    /// Where CLIs run. CLIs such as Claude Code ask to trust each new folder, so
+    /// keep the folder they already trust and share one between dev and release.
+    static func terminalDirectory() -> URL {
+        let old = legacy.appending(path: "Terminal")
+        if FileManager.default.fileExists(atPath: old.path) { return old }
+        return URL.applicationSupportDirectory.appending(path: "Bar/Terminal")
     }
 }

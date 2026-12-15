@@ -22,11 +22,12 @@ local function window(w, key)
         elseif mins % 60 == 0 then label = (mins // 60) .. " hours"
         else label = mins .. " min" end
     end
-    return { id = id, label = label, used = w.usedPercent, reset_at = w.resetsAt }
+    return { id = id, label = label, used = w.usedPercent, reset_at = w.resetsAt,
+             window = type(mins) == "number" and mins * 60 or nil }
 end
 
 return {
-    id = "codex", name = "Codex", icon = "codex", cli = "codex",
+    id = "codex", name = "Codex", icon = "openai", cli = "codex",
     read = {
         args = { "app-server" },
         rpc = function(terminal)

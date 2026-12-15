@@ -1,9 +1,11 @@
 import AppKit
 import Observation
+import SwiftUI
+import UserNotifications
 import UsageCore
 
 enum Page: Hashable {
-    case overview, settings, bar, layout, scripts, detail(String), confirm(String)
+    case overview, settings, scripts, provider(String), detail(String), confirm(String)
 }
 
 struct Reading {
@@ -15,16 +17,15 @@ struct Reading {
 }
 
 @Observable @MainActor final class UsageStore {
-    private static let support = URL.applicationSupportDirectory.appending(path: "ai-usage")
+    private static let support = AppInfo.supportDirectory()
     let scripts = support.appending(path: "Providers")
-    let client = TerminalClient(directory: support.appending(path: "Terminal"))
+    let client = TerminalClient(directory: AppInfo.terminalDirectory())
     private(set) var catalog = Catalog()
     private(set) var readings: [String: Reading] = [:]
     var preferences = Preferences.load() {
         didSet {
             preferences.save()
             if preferences.minutes != oldValue.minutes { schedule() }
-            updateBar?()
         }
     }
     private(set) var stack: [Page] = []
@@ -32,39 +33,51 @@ struct Reading {
     var current: Page { stack.last ?? .overview }
     var recording = false
     var shortcutError: String?
+    var alertError: String?
     var lastChecked: Date?
-    @ObservationIgnored var updateBar: (() -> Void)?
+    /// The menu bar panel's window, once SwiftUI has made it.
+    @ObservationIgnored weak var window: NSWindow?
     @ObservationIgnored var setHotKey: ((Shortcut?) -> Bool)?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var alerted: Set<String> = []
 
     var ordered: [Provider] {
         preferences.order.compactMap { id in catalog.providers.first { $0.id == id } }
     }
     var active: [Provider] { ordered.filter { trusted($0) } }
-    var pinned: [Provider] { active.filter { display($0) != .hidden } }
-    var visible: [Provider] {
-        let list = active.filter { !preferences.hidden.contains($0.id) }
-        switch preferences.sort {
-        case .manual: return list
-        case .name: return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        case .usage: return list.sorted { highest($0) > highest($1) }
-        }
-    }
+    var enabled: [Provider] { active.filter { !preferences.disabled.contains($0.id) } }
+    var pinned: [Provider] { enabled.filter { !preferences.menuBarSlots($0.id).isEmpty } }
+    var visible: [Provider] { enabled.filter { !preferences.overviewSlots($0.id).isEmpty } }
     var busy: Bool { readings.values.contains(where: \.busy) }
 
-    func display(_ provider: Provider) -> BarDisplay { preferences.bar[provider.id] ?? .hidden }
+    func provider(_ id: String) -> Provider? { catalog.providers.first { $0.id == id } }
+
+    enum Place { case menuBar, overview }
+
+    func shows(_ id: String, _ slot: String, in place: Place) -> Bool {
+        (place == .menuBar ? preferences.menuBarSlots(id) : preferences.overviewSlots(id)).contains(slot)
+    }
+
+    func show(_ on: Bool, _ id: String, _ slot: String, in place: Place) {
+        var slots = place == .menuBar ? preferences.menuBarSlots(id) : preferences.overviewSlots(id)
+        if on { slots.insert(slot) } else { slots.remove(slot) }
+        if place == .menuBar { preferences.menuBar[id] = slots } else { preferences.overview[id] = slots }
+        if on, readings[id]?.usage == nil, let p = provider(id) { refresh(p) }
+    }
+
+    func showing(_ id: String, _ slot: String, in place: Place) -> Binding<Bool> {
+        Binding(get: { self.shows(id, slot, in: place) }, set: { self.show($0, id, slot, in: place) })
+    }
+
+    func setEnabled(_ on: Bool, _ p: Provider) {
+        if on {
+            preferences.disabled.remove(p.id)
+            refresh(p)
+        } else { preferences.disabled.insert(p.id) }
+    }
     func trusted(_ provider: Provider) -> Bool {
         provider.scriptURL == nil || preferences.trustedScripts[provider.id] == provider.fingerprint
     }
-    func hiddenLimits(_ provider: Provider) -> Set<String> {
-        // Keep the overview to one pair per provider until the user chooses more.
-        preferences.hiddenLimits[provider.id] ?? Set((readings[provider.id]?.usage?.limits ?? []).dropFirst(2).map(\.id))
-    }
-    func limits(_ provider: Provider) -> [Limit] {
-        let hidden = hiddenLimits(provider)
-        return readings[provider.id]?.usage?.limits.filter { !hidden.contains($0.id) } ?? []
-    }
-    private func highest(_ provider: Provider) -> Double { limits(provider).map(\.used).max() ?? -1 }
 
     func start() {
         reload()
@@ -89,11 +102,13 @@ struct Reading {
             preferences.trustedScripts[provider.id] = provider.fingerprint
             refresh(provider)
         }
-        updateBar?()
     }
 
     func refresh() {
-        for p in active where !preferences.hidden.contains(p.id) || display(p) != .hidden { refresh(p) }
+        // A provider shown nowhere is not polled.
+        for p in enabled where !preferences.overviewSlots(p.id).isEmpty || !preferences.menuBarSlots(p.id).isEmpty {
+            refresh(p)
+        }
         lastChecked = Date()
     }
 
@@ -103,7 +118,6 @@ struct Reading {
         if reset && (prior?.resets ?? 0) <= 0 { return }
         guard client.executable(for: p) != nil else {
             readings[p.id] = Reading(issue: "\(p.cli) not found")
-            updateBar?()
             return
         }
         readings[p.id, default: Reading()].busy = true
@@ -118,11 +132,16 @@ struct Reading {
             do {
                 next.usage = try await client.fetch(p)
                 next.date = Date()
-            } catch { next.issue = error.localizedDescription }
+            } catch {
+                next.issue = error.localizedDescription
+                // Keep the last good reading on screen (and in the menu bar) rather than
+                // blanking it; the detail page shows the problem.
+                if !reset, let prior, let old = readings[p.id] { next.usage = prior; next.date = old.date }
+            }
             guard catalog.providers.contains(where: { $0.fingerprint == p.fingerprint }), trusted(p) else { return }
             readings[p.id] = next
             lastChecked = Date()
-            updateBar?()
+            if let usage = next.usage { alert(p, usage: usage) }
         }
     }
 
@@ -140,8 +159,52 @@ struct Reading {
         guard let i = ids.firstIndex(of: provider.id), ids.indices.contains(i + offset),
               let a = preferences.order.firstIndex(of: provider.id),
               let b = preferences.order.firstIndex(of: ids[i + offset]) else { return }
-        preferences.sort = .manual
         preferences.order.swapAt(a, b)
+    }
+
+    /// Puts a dragged provider in the place of the one it is over.
+    func move(_ id: String, to target: String) {
+        guard let from = preferences.order.firstIndex(of: id), let to = preferences.order.firstIndex(of: target),
+              from != to else { return }
+        var order = preferences.order
+        order.remove(at: from)
+        order.insert(id, at: to)
+        preferences.order = order
+    }
+
+    // Notifications need a bundled app; a bare `swift run` binary has no bundle identifier.
+    private var canNotify: Bool { Bundle.main.bundleIdentifier != nil }
+
+    func setAlerts(_ on: Bool) {
+        alertError = nil
+        guard on else { preferences.alerts = false; return }
+        guard canNotify else { alertError = "Alerts need the built app. Run it with Scripts/build.sh."; return }
+        Task {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            if granted { preferences.alerts = true }
+            else { alertError = "Allow notifications for \(AppInfo.name) in System Settings › Notifications." }
+        }
+    }
+
+    /// Notifies once per window and pace state when a tool will run out before it refills.
+    private func alert(_ p: Provider, usage: Usage) {
+        guard preferences.alerts, !preferences.mutedAlerts.contains(p.id), canNotify else { return }
+        let now = Date()
+        for limit in usage.limits {
+            let meter = Meter(limit, preferences: preferences, now: now)
+            guard meter.overPace, let end = meter.pace.runsOut, let refill = meter.pace.refills else { continue }
+            let key = "\(p.id)|\(limit.id)|\(Int(refill.timeIntervalSince1970 / 600))|\(meter.pace.state.rawValue)"
+            guard alerted.insert(key).inserted else { continue }
+            let content = UNMutableNotificationContent()
+            if end <= now {
+                content.title = "\(p.name) reached a limit"
+                content.body = "\(meter.noun.prefix(1).uppercased() + meter.noun.dropFirst()) refills \(When.text(refill, now: now))."
+            } else {
+                content.title = "\(p.name) runs out \(When.text(end, now: now))"
+                content.body = "At this pace, \(meter.noun) runs out \(When.duration(refill.timeIntervalSince(end))) before it refills."
+            }
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+        }
     }
 
     func push(_ page: Page) {
@@ -153,11 +216,6 @@ struct Reading {
         cancelRecording()
         goingBack = true
         _ = stack.popLast()
-    }
-    func home() {
-        cancelRecording()
-        goingBack = true
-        stack.removeAll()
     }
 
     func record() {

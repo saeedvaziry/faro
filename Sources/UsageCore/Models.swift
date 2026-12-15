@@ -58,6 +58,8 @@ public struct Limit: Decodable, Identifiable, Equatable, Sendable {
     public let used: Double
     public let reset: String?
     public let resetAt: Double?
+    /// The window's length in seconds, when the provider reports it.
+    public let window: Double?
 
     public var resetDate: Date? {
         if let resetAt { return Date(timeIntervalSince1970: resetAt) }
@@ -65,9 +67,90 @@ public struct Limit: Decodable, Identifiable, Equatable, Sendable {
         return try? Date(reset, strategy: .iso8601)
     }
 
+    /// The window's length: reported by the provider, or known from a conventional ID.
+    public var length: TimeInterval? {
+        if let window, window > 0 { return window }
+        switch id {
+        case "5h": return 5 * 3600
+        case "weekly": return 7 * 86400
+        case "monthly": return 30 * 86400
+        default: return nil
+        }
+    }
+
     public func percent(remaining: Bool) -> Int {
         let rounded = Int(used.rounded())
         return remaining ? 100 - rounded : rounded
+    }
+
+    /// Resolves a reset phrase to a timestamp once, at the time of the reading,
+    /// so relative phrases such as "in 2 hours" keep their meaning later.
+    func resolved(at now: Date) -> Limit {
+        guard resetAt == nil, let date = ResetText.date(reset, now: now) else { return self }
+        return Limit(id: id, label: label, used: used, reset: reset, resetAt: date.timeIntervalSince1970, window: window)
+    }
+
+    public func pace(at now: Date) -> Pace { Pace(limit: self, now: now) }
+}
+
+/// How usage compares with the time that has passed in a window.
+public struct Pace: Equatable, Sendable {
+    public enum State: Int, Comparable, Sendable {
+        /// The window's length or reset time is unknown.
+        case unknown
+        /// At this rate the limit lasts until it refills.
+        case under
+        /// At this rate the limit runs out before it refills.
+        case over
+        /// Runs out within the hour, or 90% or more is used.
+        case critical
+        public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+    }
+
+    public static let soon: TimeInterval = 3600
+    /// Too little of the window has passed for a forecast to mean anything.
+    static let minimumElapsed = 0.05
+
+    public let state: State
+    /// Share of the window that has passed, from 0 to 1.
+    public let elapsed: Double?
+    public let runsOut: Date?
+    public let refills: Date?
+
+    init(limit: Limit, now: Date) {
+        refills = limit.resetDate
+        let used = min(max(limit.used, 0), 100) / 100
+        guard let refills, let length = limit.length, refills > now else {
+            state = used >= 0.9 ? .critical : .unknown
+            elapsed = nil
+            runsOut = nil
+            return
+        }
+        let passed = length - refills.timeIntervalSince(now)
+        guard passed >= 0 else {
+            state = used >= 0.9 ? .critical : .unknown
+            elapsed = nil
+            runsOut = nil
+            return
+        }
+        let fraction = passed / length
+        elapsed = fraction
+        guard used > 0, fraction >= Self.minimumElapsed else {
+            state = used >= 0.9 ? .critical : .under
+            runsOut = nil
+            return
+        }
+        let end = now.addingTimeInterval(passed / used - passed)
+        if used >= 0.9 {
+            state = .critical
+            runsOut = used >= 1 ? now : (end < refills ? end : nil)
+        } else if end < refills {
+            state = end.timeIntervalSince(now) <= Self.soon ? .critical : .over
+            runsOut = end
+        } else {
+            state = .under
+            runsOut = nil
+        }
     }
 }
 
@@ -76,15 +159,27 @@ public struct Usage: Decodable, Sendable {
     public let resets: Int?
     public let resetDetail: String?
 
-    func validated() throws -> Self {
+    /// The window most in need of attention: the worst pace, then the earliest
+    /// run-out time, then the most used.
+    public func mostUrgent(at now: Date) -> Limit? {
+        limits.max { a, b in
+            let (pa, pb) = (a.pace(at: now), b.pace(at: now))
+            let (ra, rb) = (max(pa.state, .under), max(pb.state, .under))
+            if ra != rb { return ra < rb }
+            if let ea = pa.runsOut, let eb = pb.runsOut, ea != eb { return ea > eb }
+            return a.used < b.used
+        }
+    }
+
+    func validated(at now: Date = Date()) throws -> Self {
         guard !limits.isEmpty else { throw UsageError("No plan limits reported. Check your CLI and plan.") }
         guard limits.count <= 32, Set(limits.map(\.id)).count == limits.count,
               limits.allSatisfy({ !$0.id.isEmpty && !$0.label.isEmpty && (0...100).contains($0.used)
                   && $0.id.count <= 64 && $0.label.count <= 64 && ($0.reset?.count ?? 0) <= 120
-                  && (0...253402300799).contains($0.resetAt ?? 0) }),
+                  && (0...253402300799).contains($0.resetAt ?? 0) && (0...31_622_400).contains($0.window ?? 0) }),
               (0...10000).contains(resets ?? 0), (resetDetail?.count ?? 0) <= 120
         else { throw UsageError("The provider returned invalid limits.") }
-        return self
+        return Usage(limits: limits.map { $0.resolved(at: now) }, resets: resets, resetDetail: resetDetail)
     }
 }
 

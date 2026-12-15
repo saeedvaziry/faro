@@ -17,6 +17,7 @@ return {
                         result[#result+1] = {
                             id = i == 1 and window or (b.id or i .. window), label = label,
                             used = 100 * (1 - b.remaining_fraction), reset = b.reset_time,
+                            window = window == "5h" and 18000 or 604800,
                         }
                     end
                 end

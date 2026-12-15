@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "AIUsage",
     platforms: [.macOS(.v26)],
-    products: [.executable(name: "ai-usage", targets: ["AIUsage"])],
+    products: [.executable(name: "Bar", targets: ["AIUsage"])],
     dependencies: [
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", exact: "1.99.6"),
         // Swift 6.4 C function pointer fix, not in 1.0.0.

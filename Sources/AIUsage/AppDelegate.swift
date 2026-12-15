@@ -2,55 +2,73 @@ import SwiftUI
 import Carbon.HIToolbox
 import UsageCore
 
-private final class MenuPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-}
+/// App-wide behaviour MenuBarExtra does not cover: the keyboard shortcut that
+/// opens the panel, the item's right-click menu, and keys inside the panel.
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+    let store = UsageStore()
+    private lazy var hotKey = HotKey { [weak self] in self?.statusButton?.performClick(nil) }
+    private var monitor: Any?
 
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let store = UsageStore()
-    private let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let panel = MenuPanel(contentRect: NSRect(x: 0, y: 0, width: 374, height: 390),
-                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    private lazy var hotKey = HotKey { [weak self] in self?.toggle() }
-    private var keyMonitor: Any?
-    private var wantedHeight: CGFloat = 390
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        status.button?.target = self
-        status.button?.action = #selector(toggle)
-        status.button?.setAccessibilityLabel("ai-usage")
-        panel.delegate = self
-        panel.level = .popUpMenu
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.animationBehavior = .utilityWindow
-        let host = NSHostingView(rootView: MenuRoot(store: store) { [weak self] height in
-            guard let self else { return }
-            self.wantedHeight = height
-            self.position()
-        })
-        host.sizingOptions = []
-        panel.contentView = host
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self else { return event }
-            return self.keyDown(event)
-        }
-        store.updateBar = { [weak self] in self?.updateStatus() }
-        store.setHotKey = { [weak self] in self?.hotKey.register($0) ?? false }
-        store.start()
-        updateStatus()
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.accessory)
     }
 
-    private func keyDown(_ event: NSEvent) -> NSEvent? {
-        guard panel.isKeyWindow else { return event }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .rightMouseDown, .leftMouseDown]) { [weak self] event in
+            self?.handle(event) ?? event
+        }
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
+            let id = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated { self?.panelChanged(id, opened: true) }
+        }
+        center.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] note in
+            let id = (note.object as AnyObject?).map(ObjectIdentifier.init)
+            MainActor.assumeIsolated { self?.panelChanged(id, opened: false) }
+        }
+        store.setHotKey = { [weak self] in self?.hotKey.register($0) ?? false }
+        store.start()
+    }
+
+    /// The button MenuBarExtra put in the menu bar.
+    private var statusButton: NSStatusBarButton? {
+        for window in NSApp.windows {
+            if let button = Self.find(in: window.contentView) { return button }
+        }
+        return nil
+    }
+
+    private static func find(in view: NSView?) -> NSStatusBarButton? {
+        guard let view else { return nil }
+        if let button = view as? NSStatusBarButton { return button }
+        for sub in view.subviews { if let found = find(in: sub) { return found } }
+        return nil
+    }
+
+    private func panelChanged(_ id: ObjectIdentifier?, opened: Bool) {
+        guard let window = store.window, id == ObjectIdentifier(window) else { return }
+        if opened {
+            // Reopen where the user left off, except on a reset confirmation:
+            // reopening should never land one click away from spending a reset.
+            if case .confirm = store.current { store.back() }
+        } else {
+            store.cancelRecording()
+        }
+    }
+
+    private func handle(_ event: NSEvent) -> NSEvent? {
+        if event.type != .keyDown {
+            // A right click (or Control-click) on the item opens the app menu.
+            guard let button = statusButton, event.window === button.window,
+                  event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
+            showAppMenu(from: button)
+            return nil
+        }
+        guard event.window != nil, event.window === store.window else { return event }
         if event.keyCode == kVK_Escape {
             if store.recording { store.cancelRecording() }
             else if store.current != .overview { store.back() }
-            else { panel.orderOut(nil) }
+            else { statusButton?.performClick(nil) }
             return nil
         }
         if store.recording {
@@ -65,38 +83,17 @@ private final class MenuPanel: NSPanel {
         return event
     }
 
-    private func updateStatus() {
-        let (image, hint) = Brand.statusImage(for: store)
-        status.button?.image = image
-        status.button?.toolTip = hint
-        status.button?.setAccessibilityValue(hint)
-        // Variable-width status items settle after AppKit lays out the new image.
-        if panel.isVisible { DispatchQueue.main.async { [weak self] in self?.position() } }
+    private func showAppMenu(from button: NSStatusBarButton) {
+        if store.window?.isVisible == true { button.performClick(nil) }
+        let menu = NSMenu()
+        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit \(AppInfo.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
     }
 
-    @objc private func toggle() {
-        if panel.isVisible { panel.orderOut(nil); return }
-        store.home()
-        position()
-        panel.makeKeyAndOrderFront(nil)
-    }
-
-    private func position() {
-        guard let button = status.button, let window = button.window,
-              let screen = window.screen ?? NSScreen.main else { return }
-        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
-        let area = screen.visibleFrame.insetBy(dx: 8, dy: 6)
-        let width = panel.frame.width
-        let height = min(ceil(wantedHeight), area.height)
-        let x = min(max(area.minX, anchor.midX - width / 2), area.maxX - width)
-        let frame = NSRect(x: round(x), y: area.maxY - height, width: width, height: height)
-        guard panel.frame != frame else { return }
-        panel.setFrame(frame, display: true)
-        panel.invalidateShadow()
-    }
-
-    func windowDidResignKey(_ notification: Notification) {
-        store.cancelRecording()
-        panel.orderOut(nil)
-    }
+    // Placeholder until updates are wired up.
+    @objc private func checkForUpdates() {}
 }

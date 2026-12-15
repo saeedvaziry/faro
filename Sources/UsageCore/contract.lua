@@ -84,7 +84,7 @@ local function add(id, label, value)
     if not value then return end
     if type(value) == "number" then value = { used = value } end
     limits[#limits+1] = { id = id, label = value.label or label, used = value.used,
-                          reset = value.reset, resetAt = value.reset_at }
+                          reset = value.reset, resetAt = value.reset_at, window = value.window }
 end
 if p.five_hour then add("5h", "5 hours", p.five_hour(text, json)) end
 if p.weekly then add("weekly", "Weekly", p.weekly(text, json)) end

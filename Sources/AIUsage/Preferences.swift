@@ -1,55 +1,124 @@
 import Foundation
 import UsageCore
 
-enum BarDisplay: Codable, Hashable {
-    case hidden, icon, automatic, fiveHour, weekly, both, window(String, String)
+/// What can be shown for a provider: one of its windows by ID, or whichever is most urgent.
+enum Slot {
+    static let urgent = "*"
 
-    var title: String {
-        switch self {
-        case .hidden: "Hidden"
-        case .icon: "Icon only"
-        case .automatic: "First limit"
-        case .fiveHour: "5 hours"
-        case .weekly: "Weekly"
-        case .both: "5 hours + weekly"
-        case .window(_, let name): name
-        }
+    static func title(_ id: String, in usage: Usage?) -> String {
+        if id == urgent { return "Most urgent" }
+        return usage?.limits.first { $0.id == id }?.label ?? id
     }
 
-    func limits(in usage: Usage?) -> [Limit?] {
-        let five = usage?.limits.first { $0.id == "5h" }
-        let week = usage?.limits.first { $0.id == "weekly" }
-        switch self {
-        case .hidden, .icon: return []
-        case .automatic: return [usage?.limits.first]
-        case .fiveHour: return [five]
-        case .weekly: return [week]
-        case .both: return [five, week]
-        case .window(let id, _): return [usage?.limits.first { $0.id == id }]
+    /// The limits for a set of slot IDs: most urgent first, then the provider's own order.
+    /// A window chosen twice (directly and as the most urgent) appears once.
+    static func limits(_ ids: Set<String>, in usage: Usage?, now: Date) -> [(id: String, limit: Limit?)] {
+        var result: [(String, Limit?)] = []
+        var seen = Set<String>()
+        if ids.contains(urgent) {
+            let limit = usage?.mostUrgent(at: now)
+            result.append((urgent, limit))
+            if let limit { seen.insert(limit.id) }
         }
+        let known = usage?.limits.map(\.id) ?? []
+        for id in known + ids.filter({ $0 != urgent && !known.contains($0) }).sorted() where ids.contains(id) {
+            guard !seen.contains(id) else { continue }
+            seen.insert(id)
+            result.append((id, usage?.limits.first { $0.id == id }))
+        }
+        return result
     }
-}
-
-enum SortOrder: String, Codable, CaseIterable {
-    case manual = "Custom order", name = "Name", usage = "Most used"
 }
 
 struct Preferences: Codable {
     var order: [String] = []
-    var hidden: Set<String> = []
-    var hiddenLimits: [String: Set<String>] = [:]
-    var bar: [String: BarDisplay] = ["claude": .automatic, "codex": .automatic]
-    var sort = SortOrder.manual
-    var remaining = false
-    var showResetTimes = true
-    var showResetCounts = true
+    /// Providers turned off: not shown and not polled.
+    var disabled: Set<String> = []
+    /// Windows shown in the menu bar, by provider. Missing or empty: none.
+    var menuBar: [String: Set<String>] = ["claude": [Slot.urgent], "codex": [Slot.urgent]]
+    /// Windows shown in the overview, by provider. Missing: the most urgent one. Empty: none.
+    var overview: [String: Set<String>] = [:]
+    var menuBarIcons = true
+    var remaining = true
+    var paceColors = true
+    var alerts = false
+    var mutedAlerts: Set<String> = []
     var minutes = 15
     var shortcut: Shortcut? = .standard
     var trustedScripts: [String: String] = [:]
 
+    func menuBarSlots(_ id: String) -> Set<String> { menuBar[id] ?? [] }
+    func overviewSlots(_ id: String) -> Set<String> { overview[id] ?? [Slot.urgent] }
+
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case order, disabled, menuBar, overview, menuBarIcons, remaining, paceColors, alerts, mutedAlerts
+        case minutes, shortcut, trustedScripts
+        // Earlier versions: a single menu bar choice per provider, and providers hidden from the menu.
+        case bar, hidden
+    }
+
+    private enum LegacyBar: Decodable {
+        case hidden, icon, urgent, automatic, fiveHour, weekly, both, window(String, String)
+        var slots: Set<String> {
+            switch self {
+            case .hidden, .icon: []
+            case .urgent, .automatic: [Slot.urgent]
+            case .fiveHour: ["5h"]
+            case .weekly: ["weekly"]
+            case .both: ["5h", "weekly"]
+            case .window(let id, _): [id]
+            }
+        }
+    }
+
+    // Settings saved by older versions lack newer keys: keep the defaults for those.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Self()
+        order = try c.decodeIfPresent([String].self, forKey: .order) ?? d.order
+        disabled = try c.decodeIfPresent(Set<String>.self, forKey: .disabled) ?? d.disabled
+        menuBar = try c.decodeIfPresent([String: Set<String>].self, forKey: .menuBar) ?? d.menuBar
+        overview = try c.decodeIfPresent([String: Set<String>].self, forKey: .overview) ?? d.overview
+        menuBarIcons = try c.decodeIfPresent(Bool.self, forKey: .menuBarIcons) ?? d.menuBarIcons
+        remaining = try c.decodeIfPresent(Bool.self, forKey: .remaining) ?? d.remaining
+        paceColors = try c.decodeIfPresent(Bool.self, forKey: .paceColors) ?? d.paceColors
+        alerts = try c.decodeIfPresent(Bool.self, forKey: .alerts) ?? d.alerts
+        mutedAlerts = try c.decodeIfPresent(Set<String>.self, forKey: .mutedAlerts) ?? d.mutedAlerts
+        minutes = try c.decodeIfPresent(Int.self, forKey: .minutes) ?? d.minutes
+        shortcut = c.contains(.shortcut) ? try c.decodeIfPresent(Shortcut.self, forKey: .shortcut) : d.shortcut
+        trustedScripts = try c.decodeIfPresent([String: String].self, forKey: .trustedScripts) ?? d.trustedScripts
+
+        if !c.contains(.menuBar), let bar = try? c.decodeIfPresent([String: LegacyBar].self, forKey: .bar) {
+            menuBar = bar.mapValues(\.slots).filter { !$0.value.isEmpty }
+        }
+        if !c.contains(.overview), let hidden = try? c.decodeIfPresent(Set<String>.self, forKey: .hidden) {
+            for id in hidden { overview[id] = [] }
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(order, forKey: .order)
+        try c.encode(disabled, forKey: .disabled)
+        try c.encode(menuBar, forKey: .menuBar)
+        try c.encode(overview, forKey: .overview)
+        try c.encode(menuBarIcons, forKey: .menuBarIcons)
+        try c.encode(remaining, forKey: .remaining)
+        try c.encode(paceColors, forKey: .paceColors)
+        try c.encode(alerts, forKey: .alerts)
+        try c.encode(mutedAlerts, forKey: .mutedAlerts)
+        try c.encode(minutes, forKey: .minutes)
+        try c.encode(shortcut, forKey: .shortcut)
+        try c.encode(trustedScripts, forKey: .trustedScripts)
+    }
+
     static let key = "preferences.v1"
     static func load() -> Self {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        // Settings saved under the app's earlier identifier carry over on first launch.
+        let legacy = UserDefaults(suiteName: "app.ai-usage.menubar")?.data(forKey: key)
+        guard let data = UserDefaults.standard.data(forKey: key) ?? legacy,
               let value = try? JSONDecoder().decode(Self.self, from: data) else { return Self() }
         return value
     }
