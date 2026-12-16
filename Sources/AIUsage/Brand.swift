@@ -65,22 +65,29 @@ import UsageCore
 }
 
 enum AppInfo {
-    static let name = "Bar"
-    static var isDev: Bool { Bundle.main.bundleIdentifier != "com.usebar.app" }
-    static var folder: String { isDev ? "Bar Dev" : "Bar" }
+    static let name = "Faro"
+    static var isDev: Bool { Bundle.main.bundleIdentifier != "com.withfaro.app" }
+    static var folder: String { isDev ? "Faro Dev" : "Faro" }
+    /// Faro was called Bar: its settings and providers carry over on the first launch.
+    static var previousIdentifier: String { isDev ? "com.usebar.dev" : "com.usebar.app" }
+    private static var previousFolder: URL {
+        URL.applicationSupportDirectory.appending(path: isDev ? "Bar Dev" : "Bar")
+    }
     static var version: String {
         (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String).map { isDev ? "\($0) dev" : $0 } ?? "dev"
     }
 
     private static let legacy = URL.applicationSupportDirectory.appending(path: "ai-usage")
 
-    /// The app's support folder. The first launch copies Lua providers from the
-    /// folder used while the app was called ai-usage.
+    /// The app's support folder. The first launch copies Lua providers from the folder
+    /// used while the app was called Bar, or before that ai-usage.
     static func supportDirectory() -> URL {
         let url = URL.applicationSupportDirectory.appending(path: folder)
         let files = FileManager.default
-        let scripts = url.appending(path: "Providers"), old = legacy.appending(path: "Providers")
-        if !files.fileExists(atPath: scripts.path), files.fileExists(atPath: old.path) {
+        let scripts = url.appending(path: "Providers")
+        if !files.fileExists(atPath: scripts.path),
+           let old = [previousFolder, legacy].map({ $0.appending(path: "Providers") })
+               .first(where: { files.fileExists(atPath: $0.path) }) {
             try? files.createDirectory(at: url, withIntermediateDirectories: true)
             try? files.copyItem(at: old, to: scripts)
         }
@@ -90,8 +97,8 @@ enum AppInfo {
     /// Where CLIs run. CLIs such as Claude Code ask to trust each new folder, so
     /// keep the folder they already trust and share one between dev and release.
     static func terminalDirectory() -> URL {
-        let old = legacy.appending(path: "Terminal")
-        if FileManager.default.fileExists(atPath: old.path) { return old }
-        return URL.applicationSupportDirectory.appending(path: "Bar/Terminal")
+        let earlier = [legacy, URL.applicationSupportDirectory.appending(path: "Bar")].map { $0.appending(path: "Terminal") }
+        if let old = earlier.first(where: { FileManager.default.fileExists(atPath: $0.path) }) { return old }
+        return URL.applicationSupportDirectory.appending(path: "Faro/Terminal")
     }
 }

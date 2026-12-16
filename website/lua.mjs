@@ -5,42 +5,42 @@ export function luaGuide() {
     [
       'first',
       'Your first provider',
-      `<p>Lua 5.4 comes with Bar. This first file uses the <code>printf</code> program included with macOS to print a fixed JSON object. You can try it without a provider account.</p>
+      `<p>Lua 5.4 comes with Faro. This first file uses the <code>printf</code> program included with macOS to print a fixed JSON object. You can try it without a provider account.</p>
  <a class="text-link" href="/?view=scripts#preview">Try adding Meadow in the preview ${i('next')}</a>
  ${code('meadow.lua', read('static/examples/meadow.lua'), 'meadow.lua')}
  <ol>
   <li>Download the file above, or copy it into a plain-text file named <code>meadow.lua</code>. In the browser preview you can use the built-in sample instead.</li>
-  <li>Open Bar and click ${i('sliders')} <strong>Settings</strong>. Choose <strong>Lua providers</strong> at the bottom, then <strong>Open folder</strong>. Put the file directly in this folder. In the preview, click <strong>Add meadow.lua</strong>.</li>
+  <li>Open Faro and click ${i('sliders')} <strong>Settings</strong>. Choose <strong>Lua providers</strong> at the bottom, then <strong>Open folder</strong>. Put the file directly in this folder. In the preview, click <strong>Add meadow.lua</strong>.</li>
   <li>Click <strong>Reload</strong>. Under <strong>Your scripts</strong>, choose <strong>Review</strong> next to Meadow. Use <strong>Show file</strong> to inspect the command and its arguments. Choose <strong>Trust and enable</strong> only if you understand them.</li>
   <li>Return to the overview. The file reports <strong>34% used</strong>, so the default view shows <strong>66% left</strong>. There’s no refill time in the sample, so the bar is gray.</li>
  </ol>
  <p>Try changing <code>34</code> to <code>80</code>. Save, reload and approve the edited file. You should now see <strong>20% left</strong>. Choose <strong>Disable</strong> when you’re done experimenting.</p>
- ${code('Providers folder', '~/Library/Application Support/Bar/Providers', '', 'text')}`,
+ ${code('Providers folder', '~/Library/Application Support/Faro/Providers', '', 'text')}`,
     ],
     [
       'trust',
       'Review and trust',
       `${note('<strong>Read every script before enabling it.</strong> A provider can run a program as your user with arguments chosen by the author. Limit reads to the tool’s own read-only usage commands.')}
- <p>Bar inspects the file on reload without starting its CLI. A change to the script requires a new review. To revoke trust, go to <strong>Settings → Lua providers</strong> and choose <strong>Disable</strong>. To remove a script, move its file out of the folder and reload.</p>
- <p>The built-in providers are files in the same folder. Unchanged, they need no review, and new versions of Bar update them. If you edit one, it becomes yours: Bar stops updating it and asks you to review it. Delete one you don’t use. <strong>Restore</strong> under <strong>Built in</strong> puts deleted ones back.</p>
- <p>Each call runs in a fresh Lua state. You can’t share globals between checks. Bar leaves out <code>io</code>, <code>os</code>, <code>require</code> and the debug library. Keep sign-in in your CLI and secrets out of the script.</p>
- <p>Bar Dev uses <code>~/Library/Application Support/Bar Dev/Providers</code>. Use <strong>Open folder</strong> in the app you’re testing.</p>`,
+ <p>Faro inspects the file on reload without starting its CLI. A change to the script requires a new review. To revoke trust, go to <strong>Settings → Lua providers</strong> and choose <strong>Disable</strong>. To remove a script, move its file out of the folder and reload.</p>
+ <p>The built-in providers are files in the same folder. Unchanged, they need no review, and new versions of Faro update them. If you edit one, it becomes yours: Faro stops updating it and asks you to review it. Delete one you don’t use. <strong>Restore</strong> under <strong>Built in</strong> puts deleted ones back.</p>
+ <p>Each call runs in a fresh Lua state. You can’t share globals between checks. Faro leaves out <code>io</code>, <code>os</code>, <code>require</code> and the debug library. Keep sign-in in your CLI and secrets out of the script.</p>
+ <p>Faro Dev uses <code>~/Library/Application Support/Faro Dev/Providers</code>. Use <strong>Open folder</strong> in the app you’re testing.</p>`,
     ],
     [
       'agent',
       'Build one with an agent',
-      `<p>The providers folder includes the <code>bar-provider</code> skill. It gives Claude Code, Codex and other coding agents the provider contract, the built-in examples and the commands for testing a script. Bar writes the skill to <code>.claude/skills</code> and <code>.agents/skills</code> each time it starts.</p>
+      `<p>The providers folder includes the <code>faro-provider</code> skill. It gives Claude Code, Codex and other coding agents the provider contract, the built-in examples and the commands for testing a script. Faro writes the skill to <code>.claude/skills</code> and <code>.agents/skills</code> each time it starts.</p>
  <ol>
   <li>In <strong>Settings → Lua providers</strong>, go to <strong>Make your own</strong> and type the tool’s CLI name.</li>
   <li>Choose <strong>Start</strong> next to Claude Code or Codex. Terminal opens in the providers folder with the agent and a prompt. For another agent, choose <strong>Terminal</strong>, then paste the prompt from <strong>Copy</strong>.</li>
   <li>When the agent is done, choose <strong>Reload</strong>, then <strong>Review</strong> and <strong>Trust and enable</strong>.</li>
  </ol>
  <h3>Test a script</h3>
- <p>Bar’s own executable can test a provider without the menu. <code>parse</code> runs the parsers on saved output. <code>check</code> runs the real CLI the way Bar does. Each prints the limits Bar would show, or an error, as JSON.</p>
+ <p>Faro’s own executable can test a provider without the menu. <code>parse</code> runs the parsers on saved output. <code>check</code> runs the real CLI the way Faro does. Each prints the limits Faro would show, or an error, as JSON.</p>
  ${code(
    'Terminal',
-   `/Applications/Bar.app/Contents/MacOS/Bar parse my-tool.lua saved-output.txt
-/Applications/Bar.app/Contents/MacOS/Bar check my-tool.lua`,
+   `/Applications/Faro.app/Contents/MacOS/Faro parse my-tool.lua saved-output.txt
+/Applications/Faro.app/Contents/MacOS/Faro check my-tool.lua`,
    '',
    'text',
  )}`,
@@ -52,10 +52,10 @@ export function luaGuide() {
  ${code('Example output', '{"session":34,"week":70,"weekly_reset":1800000000,"resets":1}', '', 'json')}
  <p>The numbers in this example are percentages used. The reset timestamp is in seconds since the Unix epoch. Replace the executable name and field names in this template to match your own CLI.</p>
  ${code('provider.lua', read('../Examples/provider.lua'), 'provider.lua')}
- <p>Bar launches the executable named by <code>cli</code> and passes each string in <code>args</code> as one argument. It captures the result, extracts a JSON object when possible, then asks each parser for its reading.</p>
+ <p>Faro launches the executable named by <code>cli</code> and passes each string in <code>args</code> as one argument. It captures the result, extracts a JSON object when possible, then asks each parser for its reading.</p>
  <p>Each parser receives <code>(text, json)</code>. The underscore in <code>function(_, json)</code> is an unused argument. If decoding fails, <code>json</code> is <code>nil</code>. Return <code>nil</code> for a missing reading. Zero means the CLI actually reported zero usage.</p>
  <h3>Convert remaining to used</h3>
- <p>If the CLI says 72% remains, return 28. Bar handles the user’s preferred display direction.</p>
+ <p>If the CLI says 72% remains, return 28. Faro handles the user’s preferred display direction.</p>
  ${code(
    'Inside the provider table',
    `five_hour = function(_, json)
@@ -83,7 +83,7 @@ end,`,
    ],
    [
      '<code>cli</code>',
-     'The executable name, such as <code>agy</code>, without a directory or arguments. Bar searches for the executable directly. Shell aliases and pipelines won’t run.',
+     'The executable name, such as <code>agy</code>, without a directory or arguments. Faro searches for the executable directly. Shell aliases and pipelines won’t run.',
    ],
    [
      '<code>read</code>',
@@ -95,11 +95,11 @@ end,`,
    ],
    [
      '<code>five_hour</code>',
-     'Returns a number from 0 to 100 or a limit table. Bar supplies the ID <code>5h</code> and label <strong>5 hours</strong>.',
+     'Returns a number from 0 to 100 or a limit table. Faro supplies the ID <code>5h</code> and label <strong>5 hours</strong>.',
    ],
    [
      '<code>weekly</code>',
-     'Same return format. Bar supplies <code>weekly</code> and <strong>Weekly</strong>.',
+     'Same return format. Faro supplies <code>weekly</code> and <strong>Weekly</strong>.',
    ],
    [
      '<code>windows</code>',
@@ -111,7 +111,7 @@ end,`,
    ],
    [
      '<code>reset</code>',
-     'Optional function that returns a separate invocation. Bar uses it only after the user confirms spending a real reset.',
+     'Optional function that returns a separate invocation. Faro uses it only after the user confirms spending a real reset.',
    ],
  ])}`,
     ],
@@ -135,7 +135,7 @@ end,`,
   }
 end,`,
  )}
- <p><code>window</code> is the full length in seconds. Bar uses five hours for <code>5h</code>, seven days for <code>weekly</code> and 30 days for <code>monthly</code> by default. Supply an explicit length for other windows. Pace also needs a readable refill time.</p>
+ <p><code>window</code> is the full length in seconds. Faro uses five hours for <code>5h</code>, seven days for <code>weekly</code> and 30 days for <code>monthly</code> by default. Supply an explicit length for other windows. Pace also needs a readable refill time.</p>
  <p>Use a stable ID for each window. If <code>weekly</code> already returns a value, don’t repeat that ID in <code>windows</code>. A successful reading contains 1–32 limits. Keep IDs and labels within 64 characters and reset text within 120 characters.</p>`,
     ],
     [
@@ -160,7 +160,7 @@ end,`,
  ${list([
    [
      '<code>slash(name)</code>',
-     'Pass the command name without a slash or arguments. Bar checks the CLI’s menu and input line before submitting it.',
+     'Pass the command name without a slash or arguments. Faro checks the CLI’s menu and input line before submitting it.',
    ],
    [
      '<code>waitForIdle(ms)</code>',
@@ -223,7 +223,7 @@ end,`,
       'credits',
       'Reset credits',
       `<p>Keep reads free of side effects. A scheduled refill timestamp belongs on the limit. A count of reset credits belongs in <code>resets(text, json)</code>. Reporting a count by itself doesn’t enable spending.</p>
- <p>Only implement <code>reset()</code> when the service supports a real quota reset. Return a separate invocation with a nonempty <code>finish</code> list of unambiguous success phrases. Bar requires an available credit and user confirmation. With RPC, return an exact success string listed in <code>finish</code>.</p>
+ <p>Only implement <code>reset()</code> when the service supports a real quota reset. Return a separate invocation with a nonempty <code>finish</code> list of unambiguous success phrases. Faro requires an available credit and user confirmation. With RPC, return an exact success string listed in <code>finish</code>.</p>
  ${note('Never put a reset command in <code>read</code> or <code>usage</code>. If a reset result is uncertain, check the CLI before attempting another one.')}`,
     ],
     [
@@ -249,7 +249,7 @@ end,`,
  ${faq([
    [
      'The file doesn’t appear',
-     'Use <strong>Open folder</strong> to check the location. Save a regular UTF-8 file ending in <code>.lua</code>, up to 64 KiB, directly inside the folder. Bar skips hidden files and rejects symbolic links. Reload after saving. To see what Bar makes of it, run <code>Bar check</code> from <a href="#agent">Test a script</a>.',
+     'Use <strong>Open folder</strong> to check the location. Save a regular UTF-8 file ending in <code>.lua</code>, up to 64 KiB, directly inside the folder. Faro skips hidden files and rejects symbolic links. Reload after saving. To see what Faro makes of it, run <code>Faro check</code> from <a href="#agent">Test a script</a>.',
    ],
    [
      'Invalid Lua provider or duplicate ID',
@@ -277,7 +277,7 @@ end,`,
   return documentPage(
     '/lua',
     'Write a Lua provider',
-    'Teach Bar how to read a new tool. A provider names the command to run and turns its output into the limits you see in the menu.',
+    'Teach Faro how to read a new tool. A provider names the command to run and turns its output into the limits you see in the menu.',
     sections,
   )
 }

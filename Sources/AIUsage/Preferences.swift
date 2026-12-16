@@ -120,8 +120,9 @@ struct Preferences: Codable {
 
     static let key = "preferences.v1"
     static func load() -> Self {
-        // Settings saved under the app's earlier identifier carry over on first launch.
-        let legacy = UserDefaults(suiteName: "app.ai-usage.menubar")?.data(forKey: key)
+        // Settings saved while the app was called Bar, or ai-usage before that, carry over on first launch.
+        let legacy = [AppInfo.previousIdentifier, "app.ai-usage.menubar"].lazy
+            .compactMap { UserDefaults(suiteName: $0)?.data(forKey: key) }.first
         guard let data = UserDefaults.standard.data(forKey: key) ?? legacy,
               let value = try? JSONDecoder().decode(Self.self, from: data) else { return Self() }
         return value

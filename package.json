@@ -1,5 +1,5 @@
 {
-  "name": "bar",
+  "name": "faro",
   "private": true,
   "description": "Lets Cloudflare build the website from the repository root. The site itself is in website/.",
   "scripts": {

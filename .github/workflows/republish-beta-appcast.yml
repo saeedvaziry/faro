@@ -46,7 +46,7 @@ jobs:
           mkdir -p artifacts
           gh release download "$TAG" \
             --repo "$REPO" \
-            --pattern "Bar-${VERSION}.dmg" \
+            --pattern "Faro-${VERSION}.dmg" \
             --dir artifacts
 
       - name: Fetch existing beta appcast
@@ -71,7 +71,7 @@ jobs:
             EXISTING=prev/appcast-beta.xml
           fi
           EXISTING_APPCAST="$EXISTING" Scripts/generate-appcast.sh \
-            "artifacts/Bar-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast-beta.xml
+            "artifacts/Faro-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast-beta.xml
 
       - name: Upload appcast to beta-channel release
         run: |

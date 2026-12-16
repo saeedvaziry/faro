@@ -60,7 +60,7 @@ jobs:
       ref: ${{ github.sha }}
       version: ${{ needs.validate.outputs.version }}
       build_number: ${{ needs.validate.outputs.build_number }}
-      feed_url: https://github.com/saeedvaziry/bar/releases/download/beta-channel/appcast-beta.xml
+      feed_url: https://github.com/saeedvaziry/faro/releases/download/beta-channel/appcast-beta.xml
     secrets: inherit
 
   release:
@@ -108,7 +108,7 @@ jobs:
             EXISTING=prev/appcast-beta.xml
           fi
           EXISTING_APPCAST="$EXISTING" Scripts/generate-appcast.sh \
-            "artifacts/Bar-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast-beta.xml
+            "artifacts/Faro-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast-beta.xml
 
       - name: Create per-build prerelease (DMG)
         run: |
@@ -127,7 +127,7 @@ jobs:
             gh release create "$TAG" \
               --repo "$REPO" \
               --target "$GITHUB_SHA" \
-              --title "Bar $VERSION" \
+              --title "Faro $VERSION" \
               --prerelease \
               --notes "$NOTES" \
               artifacts/*.dmg

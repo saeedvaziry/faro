@@ -1,6 +1,6 @@
 #!/bin/bash
-# Usage: Scripts/build.sh          release build, dist/Bar.app (com.usebar.app)
-#        Scripts/build.sh debug    local dev build, dist/Bar Dev.app (com.usebar.dev)
+# Usage: Scripts/build.sh          release build, dist/Faro.app (com.withfaro.app)
+#        Scripts/build.sh debug    local dev build, dist/Faro Dev.app (com.withfaro.dev)
 #
 # Scripts/release.sh sets these for a published build. Without them the app is signed for
 # this Mac and doesn't update itself.
@@ -11,16 +11,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 config=${1:-release}
 if [[ $config == release ]]; then
-    name=Bar identifier=com.usebar.app
+    name=Faro identifier=com.withfaro.app
 else
-    name="Bar Dev" identifier=com.usebar.dev
+    name="Faro Dev" identifier=com.withfaro.dev
 fi
 # Bundle.module only finds resources in the build folder, so an app that uses it crashes on every
 # Mac but the one that built it. Sources/*/Resources.swift look in Contents/Resources instead.
 if grep -rn --include='*.swift' 'Bundle\.module\b' Sources | grep -v '/Resources.swift:'; then
     echo "Use Bundle.app or Bundle.usageCore, not Bundle.module." >&2; exit 1
 fi
-swift build -c "$config" --product Bar
+swift build -c "$config" --product Faro
 bin=$(swift build -c "$config" --show-bin-path)
 app="dist/$name.app"
 rm -rf "$app"
@@ -36,11 +36,11 @@ if [[ -n ${BAR_FEED_URL:-} || -n ${BAR_PUBLIC_KEY:-} ]]; then
     plutil -replace SUFeedURL -string "$BAR_FEED_URL" "$plist"
     plutil -replace SUPublicEDKey -string "$BAR_PUBLIC_KEY" "$plist"
 fi
-cp "$bin/Bar" "$app/Contents/MacOS/"
-if [[ $config == release ]]; then strip -x "$app/Contents/MacOS/Bar"; fi
+cp "$bin/Faro" "$app/Contents/MacOS/"
+if [[ $config == release ]]; then strip -x "$app/Contents/MacOS/Faro"; fi
 cp -R "$bin"/AIUsage_*.bundle Licenses "$app/Contents/Resources/"
 cp -R "$bin/Sparkle.framework" "$app/Contents/Frameworks/"
-install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/Bar"
+install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/Faro"
 swift Scripts/Icon.swift .build/AppIcon.iconset
 iconutil -c icns .build/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 

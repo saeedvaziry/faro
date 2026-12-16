@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Bar the way it is published and packs it into dist/Bar-<version>.dmg.
+# Builds Faro the way it is published and packs it into dist/Faro-<version>.dmg.
 #   Scripts/release.sh --version <X.Y.Z or X.Y.Z-beta.N> [--build-number <n>]
 #                      [--feed-url <url> --public-key <key>] [--identity <Developer ID>]
 #
@@ -24,8 +24,8 @@ build=${build:-$(git rev-list --count HEAD)}
 
 BAR_VERSION=$version BAR_BUILD=$build BAR_FEED_URL=$feed BAR_PUBLIC_KEY=$key BAR_SIGN_IDENTITY=$identity \
     Scripts/build.sh release > /dev/null
-app=dist/Bar.app
-image=dist/Bar-$version.dmg
+app=dist/Faro.app
+image=dist/Faro-$version.dmg
 rm -f "$image"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
@@ -37,10 +37,10 @@ if command -v create-dmg > /dev/null; then
     [[ -f ${made[0]} ]] || { echo "create-dmg made no disk image." >&2; exit 1; }
     mv "${made[0]}" "$image"
 else
-    mkdir "$stage/Bar"
-    cp -R "$app" "$stage/Bar/"
-    ln -s /Applications "$stage/Bar/Applications"
-    hdiutil create -quiet -volname Bar -srcfolder "$stage/Bar" -format UDZO -ov "$image"
+    mkdir "$stage/Faro"
+    cp -R "$app" "$stage/Faro/"
+    ln -s /Applications "$stage/Faro/Applications"
+    hdiutil create -quiet -volname Faro -srcfolder "$stage/Faro" -format UDZO -ov "$image"
 fi
 if [[ $identity != - ]]; then
     codesign --force --sign "$identity" --timestamp "$image"

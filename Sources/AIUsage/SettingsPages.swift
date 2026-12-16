@@ -217,7 +217,7 @@ struct SettingsPages: View {
         make
     }
 
-    /// Ways into the bar-provider skill that sits in the providers folder.
+    /// Ways into the faro-provider skill that sits in the providers folder.
     @ViewBuilder private var make: some View {
         let folder = store.scripts
         let prompt = ProviderKit.prompt(for: tool)
@@ -249,7 +249,7 @@ struct SettingsPages: View {
                 copyButton(folder.path, key: "path")
             }
         }.controlSize(.small)
-        Caption("The folder holds the \(ProviderKit.skillName) skill: it teaches Claude Code, Codex and other agents the Lua contract, and how to test a script with Bar check.")
+        Caption("The folder holds the \(ProviderKit.skillName) skill: it teaches Claude Code, Codex and other agents the Lua contract, and how to test a script with Faro check.")
     }
 
     /// The label width of the small buttons beside a path or prompt: room for "Copied", so the

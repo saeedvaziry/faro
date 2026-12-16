@@ -26,7 +26,7 @@ for (const file of files) {
   ids.set(route, new Set(names))
 }
 
-const repo = 'https://github.com/saeedvaziry/bar'
+const repo = 'https://github.com/saeedvaziry/faro'
 const latest = repo + '/releases/latest'
 let checked = 0,
   scripts = 0

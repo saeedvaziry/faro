@@ -1,6 +1,6 @@
 // Markdown for language models: /llms.txt lists the pages, /llms-full.txt is all of them, and each
 // document page is also at its path plus .md. Made from the built HTML, so it says what the site says.
-const site = 'https://usebar.app'
+const site = 'https://withfaro.app'
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' }
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => entities[name])
@@ -47,11 +47,11 @@ export function markdown(page, path) {
 }
 
 export function llms(pages) {
-  const index = `# Bar
+  const index = `# Faro
 
-> Bar is an open-source macOS menu bar app (macOS 26 or later) that shows how much of each AI coding tool's usage limits is left, whether you are using it faster than the window refills, and when it refills. It reads Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot through their own CLIs, and other tools through Lua provider scripts.
+> Faro is an open-source macOS menu bar app (macOS 26 or later) that shows how much of each AI coding tool's usage limits is left, whether you are using it faster than the window refills, and when it refills. It reads Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot through their own CLIs, and other tools through Lua provider scripts.
 
-Bar runs each CLI in a pseudo-terminal and never reads credentials or calls provider services itself. Providers are Lua files in \`~/Library/Application Support/Bar/Providers\`, next to a \`bar-provider\` agent skill. \`Bar check <file.lua>\` and \`Bar parse <file.lua> [output]\` test a provider from Terminal.
+Faro runs each CLI in a pseudo-terminal and never reads credentials or calls provider services itself. Providers are Lua files in \`~/Library/Application Support/Faro/Providers\`, next to a \`faro-provider\` agent skill. \`Faro check <file.lua>\` and \`Faro parse <file.lua> [output]\` test a provider from Terminal.
 
 ## Docs
 
@@ -59,8 +59,8 @@ ${pages.map(([path, title, summary]) => `- [${title}](${site}${path}.md): ${summ
 
 ## Optional
 
-- [Download](https://github.com/saeedvaziry/bar/releases/latest): the latest release, a notarized disk image
-- [Source code](https://github.com/saeedvaziry/bar): Swift, MIT license
+- [Download](https://github.com/saeedvaziry/faro/releases/latest): the latest release, a notarized disk image
+- [Source code](https://github.com/saeedvaziry/faro): Swift, MIT license
 - [Everything in one file](${site}/llms-full.txt)
 `
   const full = pages.map(([, , , text]) => text.trim()).join('\n\n---\n\n') + '\n'

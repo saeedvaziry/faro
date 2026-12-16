@@ -2,19 +2,21 @@ import AppKit
 import UsageCore
 
 /// Helps people make their own providers: an agent skill in the providers folder, ways to start an
-/// agent there, and `Bar check` / `Bar parse` for testing a script without the menu.
+/// agent there, and `Faro check` / `Faro parse` for testing a script without the menu.
 @MainActor enum ProviderKit {
-    static let skillName = "bar-provider"
+    static let skillName = "faro-provider"
     /// Where coding agents look for skills in the folder they start in.
     private static let skillFolders = [".claude/skills", ".agents/skills"]
 
-    /// Writes the skill into the folder, with this copy of Bar's path in it.
+    /// Writes the skill into the folder, with this copy of Faro's path in it.
     static func install(in folder: URL) {
         guard let template = Bundle.app.url(forResource: "SKILL", withExtension: "md", subdirectory: "Skill")
             .flatMap({ try? String(contentsOf: $0, encoding: .utf8) }) else { return }
-        let text = template.replacingOccurrences(of: "{{BAR}}", with: Bundle.main.executablePath ?? "Bar")
+        let text = template.replacingOccurrences(of: "{{FARO}}", with: Bundle.main.executablePath ?? "Faro")
             .replacingOccurrences(of: "{{FOLDER}}", with: folder.path)
         for parent in skillFolders {
+            // The skill was called bar-provider while the app was called Bar.
+            try? FileManager.default.removeItem(at: folder.appending(path: "\(parent)/bar-provider"))
             let directory = folder.appending(path: "\(parent)/\(skillName)")
             let file = directory.appending(path: "SKILL.md")
             guard (try? String(contentsOf: file, encoding: .utf8)) != text else { continue }
@@ -26,7 +28,7 @@ import UsageCore
     static func prompt(for tool: String) -> String {
         let tool = tool.trimmingCharacters(in: .whitespacesAndNewlines)
         let target = tool.isEmpty ? "a CLI I use (ask me which one)" : tool
-        return "Use the \(skillName) skill to make a Bar provider for \(target). Test it with Bar's check command before you finish."
+        return "Use the \(skillName) skill to make a Faro provider for \(target). Test it with Faro's check command before you finish."
     }
 
     struct Agent: Identifiable {
@@ -45,7 +47,7 @@ import UsageCore
     static func start(_ agent: Agent, executable: String, prompt: String, in folder: URL) {
         let words = agent.command(executable, prompt)
         let script = "#!/bin/zsh\ncd \(quote(folder.path)) || exit 1\nclear\nexec \(words.map(quote).joined(separator: " "))\n"
-        let file = FileManager.default.temporaryDirectory.appending(path: "Bar \(agent.name).command")
+        let file = FileManager.default.temporaryDirectory.appending(path: "Faro \(agent.name).command")
         do {
             try script.write(to: file, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
@@ -69,12 +71,12 @@ import UsageCore
     }
 }
 
-/// `Bar check <file.lua>` and `Bar parse <file.lua> [output]`: what an agent runs to test a
+/// `Faro check <file.lua>` and `Faro parse <file.lua> [output]`: what an agent runs to test a
 /// provider. Returns nil when the app should start as usual.
 enum ProviderCommand {
     static let usage = """
-        Usage: Bar check <provider.lua>            run the provider against its CLI
-               Bar parse <provider.lua> [output]   parse saved CLI output (or standard input)
+        Usage: Faro check <provider.lua>            run the provider against its CLI
+               Faro parse <provider.lua> [output]   parse saved CLI output (or standard input)
         """
 
     static func run(_ arguments: [String]) -> Int32? {

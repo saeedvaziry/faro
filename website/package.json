@@ -1,7 +1,7 @@
 {
-  "name": "bar-website",
+  "name": "faro-website",
   "private": true,
-  "description": "The website at usebar.app.",
+  "description": "The website at withfaro.app.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs && node check.mjs"

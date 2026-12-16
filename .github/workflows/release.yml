@@ -68,7 +68,7 @@ jobs:
       ref: ${{ inputs.from_beta_tag }}
       version: ${{ needs.validate.outputs.version }}
       build_number: ${{ needs.validate.outputs.build_number }}
-      feed_url: https://github.com/saeedvaziry/bar/releases/latest/download/appcast.xml
+      feed_url: https://github.com/saeedvaziry/faro/releases/latest/download/appcast.xml
     secrets: inherit
 
   release:
@@ -121,7 +121,7 @@ jobs:
             EXISTING=prev/appcast.xml
           fi
           EXISTING_APPCAST="$EXISTING" Scripts/generate-appcast.sh \
-            "artifacts/Bar-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast.xml
+            "artifacts/Faro-${VERSION}.dmg" "$TAG" "$BUILD_NUMBER" appcast.xml
 
       - name: Create GitHub Release
         run: |
@@ -145,7 +145,7 @@ jobs:
             gh release create "$TAG" \
               --repo "$REPO" \
               --target "$(git rev-parse HEAD)" \
-              --title "Bar $VERSION" \
+              --title "Faro $VERSION" \
               --notes "$NOTES" \
               --draft="$DRAFT" \
               artifacts/*.dmg \

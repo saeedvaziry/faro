@@ -1,30 +1,30 @@
 <p align="center">
-  <img src="Scripts/AppIcon.svg" width="128" height="128" alt="Bar app icon">
+  <img src="Scripts/AppIcon.svg" width="128" height="128" alt="Faro app icon">
 </p>
 
-<h1 align="center">Bar</h1>
+<h1 align="center">Faro</h1>
 
 <p align="center">
   AI coding limits in your Mac's menu bar.<br>
-  <a href="https://github.com/saeedvaziry/bar/releases/latest">Download</a> ·
-  <a href="https://usebar.app/guide">Guide</a> ·
-  <a href="https://usebar.app/lua">Lua providers</a>
+  <a href="https://github.com/saeedvaziry/faro/releases/latest">Download</a> ·
+  <a href="https://withfaro.app/guide">Guide</a> ·
+  <a href="https://withfaro.app/lua">Lua providers</a>
 </p>
 
-Bar shows how much of each AI coding tool's limits you have left, whether you're using it faster than the window refills, and when it refills. It works with Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot. Needs macOS 26 or later.
+Faro shows how much of each AI coding tool's limits you have left, whether you're using it faster than the window refills, and when it refills. It works with Claude Code, Codex, Grok, Antigravity, OpenCode and GitHub Copilot. Needs macOS 26 or later.
 
-## Why Bar
+## Why Faro
 
-- **No extra sign-in.** Bar never asks you to log in to Claude or anything else. It uses the CLIs you already signed in to.
-- **Hands off your credentials.** No Keychain access, no tokens, no auth files. Bar never sees how you sign in.
-- **Straight from the tool.** Bar asks each CLI for its usage the way you would, with `/usage`, so the numbers are the tool's own.
+- **No extra sign-in.** Faro never asks you to log in to Claude or anything else. It uses the CLIs you already signed in to.
+- **Hands off your credentials.** No Keychain access, no tokens, no auth files. Faro never sees how you sign in.
+- **Straight from the tool.** Faro asks each CLI for its usage the way you would, with `/usage`, so the numbers are the tool's own.
 - **Any tool, with Lua.** Add a provider with a short Lua script, or let your coding agent write one for you.
 
 ## Build
 
 ```sh
-./Scripts/build.sh          # dist/Bar.app
-./Scripts/build.sh debug    # dist/Bar Dev.app, with its own settings
+./Scripts/build.sh          # dist/Faro.app
+./Scripts/build.sh debug    # dist/Faro Dev.app, with its own settings
 swift test
 ```
 

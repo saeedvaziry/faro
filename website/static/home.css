@@ -398,7 +398,7 @@ html:has(#preview:target) {
   scroll-padding-top: 6px;
 }
 
-/* Why Bar: four reasons right under the hero. */
+/* Why Faro: four reasons right under the hero. */
 .why {
   padding-top: clamp(56px, 7vw, 96px);
 }

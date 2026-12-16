@@ -36,7 +36,7 @@ Make the update key once and keep a copy somewhere safe. Released apps accept on
 ## Build locally
 
 ```sh
-Scripts/release.sh --version 0.1.0-beta.1    # dist/Bar.app and dist/Bar-0.1.0-beta.1.dmg
+Scripts/release.sh --version 0.1.0-beta.1    # dist/Faro.app and dist/Faro-0.1.0-beta.1.dmg
 ```
 
 Without `--identity`, `--feed-url` and `--public-key`, the build is signed for this Mac and does not update itself.

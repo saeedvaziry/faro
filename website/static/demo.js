@@ -21,7 +21,7 @@
   // share of the window elapsed, refill text, and optional run-out estimate.
   const hour = (used, elapsed, refill, ends) => ({ name: '5 hours', used, elapsed, refill, ends })
   const week = (used, elapsed, refill, ends) => ({ name: 'Weekly', used, elapsed, refill, ends })
-  // Bar ships six providers. The preview keeps three, so every screen fits the same frame.
+  // Faro ships six providers. The preview keeps three, so every screen fits the same frame.
   const shipped = 6
   const tool = (name, icon, cmd, windows, urgent, pinned = false, visible = false, credits = 0) => ({
     name,
@@ -193,7 +193,7 @@
   function confirmReset() {
     return (
       heading('Use a reset', false, false, true) +
-      `<div class="rows"><div class="note"><b>Use one reset?</b><p>This preview uses a sample credit only. In Bar, spending one Codex reset can’t be undone. Codex chooses the window.</p></div><div class="pair"><button data-do="back" class="small-btn">Cancel</button><button data-do="consume" class="small-btn">Use one sample reset</button></div></div>` +
+      `<div class="rows"><div class="note"><b>Use one reset?</b><p>This preview uses a sample credit only. In Faro, spending one Codex reset can’t be undone. Codex chooses the window.</p></div><div class="pair"><button data-do="back" class="small-btn">Cancel</button><button data-do="consume" class="small-btn">Use one sample reset</button></div></div>` +
       footer('Preview only')
     )
   }
@@ -227,7 +227,7 @@
       heading('Settings') +
       `<div class="rows settings-body">${group('General', general)}${group('Menu bar', toggle('icons', 'Show icons'))}${group('Providers', rows, 'Drag to reorder')}</div>` +
       footer(
-        'Bar 0.1.0',
+        'Faro 0.1.0',
         '<button data-do="scripts">Lua providers</button><button data-do="quit">Quit</button>',
       )
     )
@@ -266,7 +266,7 @@
    <button class="small-btn opt-right" data-do="${state.script === 'trusted' ? 'disable' : 'review'}">${state.script === 'trusted' ? 'Disable' : 'Review'}</button></div>
    ${
      review
-       ? `<div class="review"><p>This preview can add a sample row. In Bar, check the program and arguments before trusting a script.</p>
+       ? `<div class="review"><p>This preview can add a sample row. In Faro, check the program and arguments before trusting a script.</p>
    <div class="pair"><a class="small-btn" href="/lua#first">Show file</a><button class="small-btn" data-do="trust">Trust and enable</button></div></div>`
        : ''
    }`,
@@ -300,7 +300,7 @@
     <div class="pair"><button class="small-btn" data-do="folder">${svg('folder')}Open folder</button><button class="small-btn" data-do="reload">${svg('refresh')}Reload</button></div>
     ${script}${built}${make}
    </div>` +
-      footer('~/Library/Application Support/Bar/Providers')
+      footer('~/Library/Application Support/Faro/Providers')
     )
   }
   function folder() {
@@ -320,7 +320,7 @@
   const tour = [
     'The menu bar shows weekly usage for Claude Code and Codex. The orange bar warns that Antigravity may run out early.',
     'Claude Code has used 19% of its five-hour allowance and 45% of its weekly one. The small ticks show an even pace.',
-    'Turn on 5 hours in the Menu bar column. Bar can show the weekly and five-hour figures side by side.',
+    'Turn on 5 hours in the Menu bar column. Faro can show the weekly and five-hour figures side by side.',
   ]
   function endTour(restore) {
     if (step < 0) return
@@ -406,7 +406,7 @@
         : ''
       el.setAttribute('aria-label', short?.label || '')
     })
-    trigger.title = short ? 'Toggle Bar (' + short.label + ')' : 'Toggle Bar'
+    trigger.title = short ? 'Toggle Faro (' + short.label + ')' : 'Toggle Faro'
     if (!open) return
     const top = focus === 'keep' ? panel.querySelector('.rows')?.scrollTop : 0
     panel.innerHTML = views[page](t)
@@ -539,13 +539,13 @@
         status('Meadow added to the sample overview')
         break
       case 'agent':
-        status(`Preview only. In Bar, this opens Terminal with ${data.agent} and the bar-provider skill.`)
+        status(`Preview only. In Faro, this opens Terminal with ${data.agent} and the faro-provider skill.`)
         return
       case 'prompt': {
         const name = state.toolName.trim() || 'a CLI I use (ask me which one)'
         navigator.clipboard
           ?.writeText(
-            `Use the bar-provider skill to make a Bar provider for ${name}. Test it with Bar's check command before you finish.`,
+            `Use the faro-provider skill to make a Faro provider for ${name}. Test it with Faro's check command before you finish.`,
           )
           .then(
             () => status('Prompt copied. Paste it into your coding agent in the providers folder.'),

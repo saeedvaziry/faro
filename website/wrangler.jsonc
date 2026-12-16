@@ -1,8 +1,8 @@
 // How Cloudflare serves the site: as a Worker that is nothing but the files of dist/.
 {
     // The Worker's name in the Cloudflare dashboard. Under another name the site would be deployed
-    // as a second Worker, and usebar.app would go on serving the first.
-    "name": "bar",
+    // as a second Worker, and withfaro.app would go on serving the first.
+    "name": "faro",
     // Not a secret: it is in the address of every dashboard page. The API token is the secret.
     "account_id": "a85d510ce9fde179b044045fd31e6167",
     "compatibility_date": "2026-12-15",

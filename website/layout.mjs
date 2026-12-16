@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-export const repository = 'https://github.com/saeedvaziry/bar'
+export const repository = 'https://github.com/saeedvaziry/faro'
 export const download = repository + '/releases/latest'
 export const read = (filename) => readFileSync(new URL(filename, import.meta.url), 'utf8').trim()
 export const html = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -80,7 +80,7 @@ export function i(id, cl = '') {
 const themes = `<div class="modes" role="group" aria-label="Appearance">
   <button type="button" data-mode="day" title="Day" aria-label="Day">${i('sun')}</button><button type="button" data-mode="night" title="Night" aria-label="Night">${i('moon')}</button>
 </div>`
-const logo = `<a href="/" class="brand" aria-label="Bar home"><img alt="" src="/assets/bar.svg" width="50" height="50">Bar</a>`
+const logo = `<a href="/" class="brand" aria-label="Faro home"><img alt="" src="/assets/faro.svg" width="50" height="50">Faro</a>`
 export const keyset = `<span class="keys" aria-label="Control Option U"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>U</kbd></span>`
 
 function header(path) {
@@ -99,7 +99,7 @@ function header(path) {
 }
 const footer = `<footer class="end"><div class="wrap">
  <div>${logo}<span>For macOS 26 or later</span></div>
- <nav aria-label="More from Bar"><a href="${download}">Download</a><a href="/guide">User guide</a><a href="/lua">Lua scripting</a><a href="/guide#privacy">Privacy</a></nav>
+ <nav aria-label="More from Faro"><a href="${download}">Download</a><a href="/guide">User guide</a><a href="/lua">Lua scripting</a><a href="/guide#privacy">Privacy</a></nav>
  <div><a href="${repository}">Source on GitHub</a><a href="/license.txt">MIT license</a></div>
  </div></footer>`
 
@@ -113,7 +113,7 @@ export function page(path, heading, summary, body) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${heading}</title>
 <meta name="description" content="${html(summary).replaceAll('"', '&quot;')}">
-<link rel="icon" type="image/svg+xml" href="/assets/bar.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/faro.svg">
 <link rel="preload" href="/assets/dmsans.ttf" as="font" type="font/ttf" crossorigin>
 <script>
 try {

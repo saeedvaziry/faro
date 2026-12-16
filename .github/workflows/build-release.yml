@@ -103,7 +103,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          DMG: dist/Bar-${{ inputs.version }}.dmg
+          DMG: dist/Faro-${{ inputs.version }}.dmg
         run: |
           xcrun notarytool store-credentials "notary-profile" \
             --apple-id "$APPLE_ID" \
@@ -128,5 +128,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dmg
-          path: dist/Bar-${{ inputs.version }}.dmg
+          path: dist/Faro-${{ inputs.version }}.dmg
           if-no-files-found: error

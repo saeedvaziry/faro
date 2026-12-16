@@ -1,10 +1,10 @@
-# Bar website
+# Faro website
 
 The homepage at `/` includes a simulated macOS menu bar with day and night views. The [user guide](guide.mjs) lives at `/guide` and the [Lua scripting guide](lua.mjs) at `/lua`. The demo uses sample readings and never runs local programs.
 
 ## Deploy to Cloudflare
 
-The site is a Cloudflare Worker that serves `dist/` as static assets ([wrangler.jsonc](wrangler.jsonc)). Connect [saeedvaziry/bar](https://github.com/saeedvaziry/bar) to it under **Workers & Pages → Settings → Build**:
+The site is a Cloudflare Worker that serves `dist/` as static assets ([wrangler.jsonc](wrangler.jsonc)). Connect [saeedvaziry/faro](https://github.com/saeedvaziry/faro) to it under **Workers & Pages → Settings → Build**:
 
 | Setting | Value |
 | --- | --- |
@@ -14,7 +14,7 @@ The site is a Cloudflare Worker that serves `dist/` as static assets ([wrangler.
 
 The build uses Node.js 22 built-ins: no install, Swift compiler or app binary. It reads the app's artwork and bundled providers from the rest of the repository. **Deploy Website** under Actions deploys any ref by hand; it needs a `CLOUDFLARE_API_TOKEN` secret from the **Edit Cloudflare Workers** template.
 
-The download buttons point to [the latest GitHub release](https://github.com/saeedvaziry/bar/releases/latest).
+The download buttons point to [the latest GitHub release](https://github.com/saeedvaziry/faro/releases/latest).
 
 ## Preview and check
 

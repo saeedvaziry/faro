@@ -13,7 +13,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 (( $# >= 3 )) || { echo "Usage: Scripts/generate-appcast.sh <disk image> <tag> <build number> [<output>]" >&2; exit 1; }
 image=$1 tag=$2 build=$3 output=${4:-appcast.xml}
 channel=${CHANNEL:-stable}
-repository=https://github.com/saeedvaziry/bar
+repository=https://github.com/saeedvaziry/faro
 version=${tag#v}
 
 fail() { echo "$1" >&2; exit 1; }
@@ -69,9 +69,9 @@ else
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    <title>Bar Updates ($channel)</title>
+    <title>Faro Updates ($channel)</title>
     <link>$repository</link>
-    <description>Updates for Bar ($channel channel)</description>
+    <description>Updates for Faro ($channel channel)</description>
     <language>en</language>
 $(cat "$item")
   </channel>
