@@ -43,14 +43,14 @@ struct SettingsPages: View {
                     ForEach([50, 75, 80, 90, 95], id: \.self) { used in
                         Text(store.preferences.remaining ? "\(100 - used)% left" : "\(used)% used").tag(Int?.some(used))
                     }
-                }.labelsHidden().frame(width: 124)
+                }.labelsHidden().buttonSizing(.flexible).frame(width: 124)
             }
             Divider()
             CardRow("Refresh") {
                 Picker("Refresh", selection: $store.preferences.minutes) {
                     Text("Manually").tag(0)
                     ForEach([5, 15, 30, 60], id: \.self) { Text("Every \($0) min").tag($0) }
-                }.labelsHidden().frame(width: 124)
+                }.labelsHidden().buttonSizing(.flexible).frame(width: 124)
             }
             Divider()
             CardRow("Open menu") {
@@ -63,7 +63,7 @@ struct SettingsPages: View {
                     if store.recording { store.cancelRecording() } else { store.record() }
                 } label: {
                     Text(store.recording ? "Press keys…" : store.preferences.shortcut?.label ?? "Record")
-                        .frame(width: 108)
+                        .frame(width: 104)
                 }.controlSize(.small)
             }
         }
@@ -170,12 +170,21 @@ struct SettingsPages: View {
     }
 
     @ViewBuilder private var scripts: some View {
-        Caption("Every provider is a .lua file in the providers folder. Enable only scripts you trust: they can run commands as you.", top: 0)
-        HStack {
-            Button("Open folder", systemImage: "folder") { NSWorkspace.shared.open(store.scripts) }
-            Spacer()
-            Button("Reload", systemImage: "arrow.clockwise") { review = nil; store.reload() }.disabled(store.busy)
-        }.controlSize(.small).padding(.horizontal, Theme.pad).padding(.top, 8)
+        // In a card like the sections below, so the buttons sit inside the same edges as their rows.
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Every provider is a .lua file in the providers folder. Enable only scripts you trust: they can run commands as you.")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Button("Open folder", systemImage: "folder") { NSWorkspace.shared.open(store.scripts) }
+                    Spacer()
+                    Button("Reload", systemImage: "arrow.clockwise") { review = nil; store.reload() }.disabled(store.busy)
+                }.controlSize(.small)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Theme.pad)
+        }
         ForEach(store.catalog.issues, id: \.self) { Caption($0) }
 
         let custom = store.ordered.filter { !Catalog.isShipped($0) && $0.scriptURL != nil }
@@ -232,20 +241,29 @@ struct SettingsPages: View {
             Divider()
             CardRow("Folder", subtitle: folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) {
                 // Buttons keep their size: the long path gives way, and truncates.
-                Button { ProviderKit.openInTerminal(folder) } label: { Image(systemName: "apple.terminal") }
-                    .help("Open in Terminal").accessibilityLabel("Open in Terminal").fixedSize()
+                Button { ProviderKit.openInTerminal(folder) } label: {
+                    // As text, the symbol gets the same line height as Copy, so the buttons match.
+                    Text(Image(systemName: "apple.terminal")).frame(width: Self.smallButton)
+                }
+                .help("Open in Terminal").accessibilityLabel("Open in Terminal").fixedSize()
                 copyButton(folder.path, key: "path")
             }
         }.controlSize(.small)
         Caption("The folder holds the \(ProviderKit.skillName) skill: it teaches Claude Code, Codex and other agents the Lua contract, and how to test a script with Bar check.")
     }
 
+    /// The label width of the small buttons beside a path or prompt: room for "Copied", so the
+    /// Terminal and Copy buttons match and nothing shifts when Copy changes.
+    private static let smallButton: CGFloat = 42
+
     private func copyButton(_ text: String, key: String) -> some View {
-        Button(copied == key ? "Copied" : "Copy") {
+        Button {
             ProviderKit.copy(text)
             copied = key
             Task { try? await Task.sleep(for: .seconds(1.5)); if copied == key { copied = nil } }
-        }.frame(minWidth: 52).fixedSize()
+        } label: {
+            Text(copied == key ? "Copied" : "Copy").frame(width: Self.smallButton)
+        }.fixedSize()
     }
 
     @ViewBuilder private func script(_ p: Provider) -> some View {
