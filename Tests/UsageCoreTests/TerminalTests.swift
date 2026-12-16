@@ -206,6 +206,27 @@ private let submittedUsage = menu + #"""
     }
 }
 
+// Copilot draws the rest of the first matching command after the cursor, in grey. Only the text
+// before a visible cursor is typed, so the last key can move the cursor without changing the text.
+@Test func suggestionAfterCursorIsNotTyped() async throws {
+    let claude = try builtin("claude")
+    try await fixture(raw + #"""
+        printf 'Ready\r\n> '
+        expect '/'
+        printf '\033[2J\033[H  /add-dir   Add a folder\r\n  /agents   Agents\r\n> /add-dir\033[7D'
+        expect usag
+        printf '\033[2J\033[H  /usage   Plan usage\r\n> /usage\033[1D'
+        expect e
+        printf '\033[1C'
+        expect '\r'
+        printf '\033[2J\033[HCurrent session\r\n███ 34%% used\r\n'
+        sleep 1
+        """#, name: "claude") { client in
+        let result = try await client.fetch(claude)
+        #expect(result.limits.first?.percent(remaining: false) == 34)
+    }
+}
+
 @Test func kernelEchoIsNotReadiness() async throws {
     let claude = try builtin("claude")
     try await fixture(#"""

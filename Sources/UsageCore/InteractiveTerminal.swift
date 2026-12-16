@@ -9,7 +9,12 @@ final class InteractiveTerminal: TerminalDelegate {
     private let finish: [String]?
     private lazy var terminal = Terminal(delegate: self, options: TerminalOptions(cols: 160, rows: 60, scrollback: 0))
     private var screen = ""
+    /// The screen with the cursor's row cut at a visible cursor: what was typed, without a
+    /// suggestion drawn after it, such as Copilot's grey completion of a half-typed command.
+    private var typedScreen = ""
+    private var cursorShown = true
     private var beforeInput = ""
+    private var typedBeforeInput = ""
     private var changedAt: TimeInterval = 0
     private var closed = false
     private var failedWrite = false
@@ -23,6 +28,8 @@ final class InteractiveTerminal: TerminalDelegate {
     }
 
     func isProcessTrusted(source: Terminal) -> Bool { false }
+    func showCursor(source: Terminal) { cursorShown = true }
+    func hideCursor(source: Terminal) { cursorShown = false }
     func send(source: Terminal, data: ArraySlice<UInt8>) {
         do { try pty.write(data) } catch { failedWrite = true }
     }
@@ -65,16 +72,18 @@ final class InteractiveTerminal: TerminalDelegate {
         guard !closed, pty.applicationControlsInput else { throw UsageError.connection }
         if trust != .answering { typed = true }
         beforeInput = screen
+        typedBeforeInput = typedScreen
         try pty.write(Array(text.utf8)[...])
     }
 
     private func slash(_ command: String) throws {
-        let initial = Set(Self.lines(screen))
+        let initial = Set(Self.lines(typedScreen))
         let unavailable = "The CLI didn’t offer \(command) in its command menu."
         try input("/")
         var editor = ""
         var offered = false
-        try wait(0.1, failure: unavailable) { rows in
+        try wait(0.1, failure: unavailable) { _ in
+            let rows = Self.lines(self.typedScreen).filter { !initial.contains($0) }
             let suggestions = Self.suggestions(in: rows)
             guard let prefix = Self.editorPrefix(in: rows), !suggestions.isEmpty else { return false }
             editor = prefix
@@ -90,7 +99,7 @@ final class InteractiveTerminal: TerminalDelegate {
             typed = String(command.dropLast())
             try input(String(typed.dropFirst()))
             try wait(0.1, failure: unavailable) { _ in
-                let rows = Self.lines(self.screen).filter { !initial.contains($0) }
+                let rows = Self.lines(self.typedScreen).filter { !initial.contains($0) }
                 return rows.contains(editor + typed) && Self.suggestions(in: rows).contains(command)
             }
         }
@@ -98,10 +107,10 @@ final class InteractiveTerminal: TerminalDelegate {
         // A suggestion, a hint left over from startup, or kernel echo must not
         // count as the completed command in the editor we just identified.
         let completed = editor + command
-        let prior = max(initial.contains(completed) ? 1 : 0, Self.lines(screen).count { $0 == completed })
+        let prior = max(initial.contains(completed) ? 1 : 0, Self.lines(typedScreen).count { $0 == completed })
         try input(String(command.dropFirst(typed.count)))
         try wait(0.15, failure: "The CLI didn’t confirm the typed command. Nothing was submitted.") { _ in
-            let rows = Self.lines(self.screen)
+            let rows = Self.lines(self.typedScreen)
             return !rows.contains(editor + typed) && rows.count { $0 == completed } > prior
         }
         try input("\r")
@@ -149,7 +158,7 @@ final class InteractiveTerminal: TerminalDelegate {
                     if !chunk.isEmpty { try render(chunk) }
                 } else { closed = true }
             } catch let error as UsageError where error == .timeout { throw UsageError(failure) }
-            if !screen.isEmpty, screen != beforeInput, !terminal.synchronizedOutputActive,
+            if !screen.isEmpty, screen != beforeInput || typedScreen != typedBeforeInput, !terminal.synchronizedOutputActive,
                closed || (pty.now - changedAt >= delay && !pty.hasPendingOutput) {
                 let fresh = Self.lines(screen).filter { !previous.contains($0) }
                 let matched = matches(fresh)
@@ -169,8 +178,15 @@ final class InteractiveTerminal: TerminalDelegate {
         guard !failedWrite else { throw UsageError.connection }
         let updated = String(decoding: terminal.getBufferAsData(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard updated != screen else { return }
+        var rows = (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+        let cursor = terminal.getCursorLocation()
+        if cursorShown, rows.indices.contains(cursor.y), let line = terminal.getLine(row: cursor.y) {
+            rows[cursor.y] = line.translateToString(endCol: cursor.x)
+        }
+        let asTyped = rows.joined(separator: "\n")
+        guard updated != screen || asTyped != typedScreen else { return }
         screen = updated
+        typedScreen = asTyped
         changedAt = pty.now
         guard let stop = UsageError.promptBlocker(screen) else { return }
         guard stop == .folderPrompt else { throw stop }
