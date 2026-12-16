@@ -166,7 +166,7 @@ export function guide() {
         ],
         [
           'The menu says “Sign in” or “Review”',
-          'Select the row. For sign-in, open the CLI in Terminal and authenticate. For a folder prompt, run the CLI from the directory in the details and review the prompt there. This is usually <code>~/Library/Application Support/Faro/Terminal</code>. Older installations may still use the <code>ai-usage/Terminal</code> folder.',
+          'Select the row. For sign-in, open the CLI in Terminal and authenticate. Faro runs each CLI in its own empty folder, usually <code>~/Library/Application Support/Faro/Terminal</code>, and answers the CLI’s “trust this folder” question for that folder itself. If a folder prompt still appears, run the CLI from the directory in the details and review the prompt there.',
         ],
         [
           'A value looks old or says “Check CLI”',

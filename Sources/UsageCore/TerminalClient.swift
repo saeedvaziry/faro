@@ -96,7 +96,7 @@ public struct TerminalClient: Sendable {
         let pid = start_pty(&master, directory.path, argv, envp, 60, 160)
         guard pid > 0 else { throw UsageError("Could not start a terminal.") }
         defer { stop_pty(pid, master) }
-        return try body(PTY(fd: master, timeout: timeout))
+        return try body(PTY(fd: master, timeout: timeout, directory: directory.path))
     }
 }
 
@@ -104,12 +104,15 @@ public struct TerminalClient: Sendable {
 final class PTY {
     private let fd: Int32
     private let deadline: TimeInterval
+    /// The folder the CLI runs in: Faro's own, the only one Faro tells a CLI to trust.
+    let directory: String
     private var bytes = [UInt8](repeating: 0, count: 16384)
     private var remaining = 1024 * 1024
     var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    init(fd: Int32, timeout: TimeInterval) {
+    init(fd: Int32, timeout: TimeInterval, directory: String) {
         self.fd = fd
+        self.directory = directory
         deadline = ProcessInfo.processInfo.systemUptime + timeout
     }
 

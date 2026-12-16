@@ -160,10 +160,49 @@ private let submittedUsage = menu + #"""
     }
 }
 
-@Test func neverAcceptsTrustPrompt() async throws {
+@Test func neverAcceptsTrustPromptForAnotherFolder() async throws {
     let claude = try builtin("claude")
-    try await fixture(raw + "echo 'Ready. Do you trust this folder?'; read -r x; echo '100% used'", name: "claude") { client in
+    let prompt = "printf 'Accessing workspace:\\r\\n/tmp/elsewhere\\r\\nDo you trust this folder?\\r\\n❯ No, exit\\r\\n  Yes, I trust this folder'"
+    try await fixture(raw + prompt + "\ndd bs=1 count=1 of=unexpected 2>/dev/null", name: "claude") { client in
         await #expect(throws: UsageError.folderPrompt) { try await client.fetch(claude) }
+        #expect((try? Data(contentsOf: client.directory.appending(path: "unexpected")).isEmpty) != false)
+    }
+}
+
+// Screens as Claude Code and Copilot draw them on first run in a new folder.
+@Test(arguments: ["claude", "copilot"]) func trustsFaroFolderOnFirstRun(id: String) async throws {
+    let provider = try builtin(id)
+    let prompt = id == "claude" ? #"""
+        printf 'Accessing workspace:\r\n%s\r\nQuick safety check: Is this a project you created or one you trust?\r\n' "$PWD"
+        printf '❯ No, exit\r\n  Yes, I trust this folder\r\nEnter to confirm'
+        expect '\033[B'
+        printf '\033[2J\033[HAccessing workspace:\r\n%s\r\n  No, exit\r\n❯ Yes, I trust this folder' "$PWD"
+        expect '\r'
+        touch trusted
+
+        """# : #"""
+        printf '│ Confirm folder trust\r\n│ %s\r\n│ Do you trust the files in this folder?\r\n' "$PWD"
+        printf '│ ❯ 1. Yes\r\n│   2. Yes, and remember this folder for future sessions\r\n│   3. No (Esc)'
+        expect '\033[B'
+        printf '\033[2J\033[H│ %s\r\n│ Do you trust the files in this folder?\r\n' "$PWD"
+        printf '│   1. Yes\r\n│ ❯ 2. Yes, and remember this folder for future sessions\r\n│   3. No (Esc)'
+        expect '\r'
+        touch trusted
+
+        """#
+    try await fixture(raw + prompt + #"""
+        printf '\033[2J\033[HReady\r\n'
+        expect '/'
+        printf '◇ /\r\n  /usage    Show plan'
+        expect usage
+        printf '\033[2J\033[H◇ /usage'
+        expect '\r'
+        printf '\033[2J\033[HCurrent session\r\n███ 34%% used\r\nSession  ███░░ 34%% used\r\n'
+        sleep 1
+        """#, name: provider.cli) { client in
+        let result = try await client.fetch(provider)
+        #expect(result.limits.first?.percent(remaining: false) == 34)
+        #expect(FileManager.default.fileExists(atPath: client.directory.appending(path: "trusted").path))
     }
 }
 
@@ -205,7 +244,7 @@ func refusesUnverifiedCommands(scenario: String) async throws {
             case "$scenario" in
               noEditorEcho) printf '\033[2J\033[Hλ /\r\n  /usage  Details' ;;
               login) printf '\033[2J\033[Hλ /usage\r\nSelect login method' ;;
-              trust) printf '\033[2J\033[Hλ /usage\r\nDo you trust this folder?' ;;
+              trust) printf '\033[2J\033[Hλ /usage\r\n%s\r\nDo you trust this folder?\r\n❯ Yes, I trust this folder' "$PWD" ;;
               update) printf '\033[2J\033[Hλ /usage\r\nUpdate now? [y/n]' ;;
               rateLimit) printf '\033[2J\033[Hλ /usage\r\nToo many requests' ;;
             esac ;;

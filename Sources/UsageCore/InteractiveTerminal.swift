@@ -2,6 +2,8 @@ import Foundation
 import SwiftTerm
 
 /// A short-lived TUI. A quiet screen is only a scheduling hint, not permission to press Return.
+/// The one prompt Faro answers is a CLI asking, before anything was typed, whether to trust
+/// Faro's own empty folder. Every other prompt stops the reading.
 final class InteractiveTerminal: TerminalDelegate {
     private let pty: PTY
     private let finish: [String]?
@@ -11,6 +13,9 @@ final class InteractiveTerminal: TerminalDelegate {
     private var changedAt: TimeInterval = 0
     private var closed = false
     private var failedWrite = false
+    private var typed = false
+    private var trust = Trust.none
+    private enum Trust { case none, waiting, answering, answered }
 
     init(_ pty: PTY, finish: [String]?) {
         self.pty = pty
@@ -58,6 +63,7 @@ final class InteractiveTerminal: TerminalDelegate {
 
     private func input(_ text: String) throws {
         guard !closed, pty.applicationControlsInput else { throw UsageError.connection }
+        if trust != .answering { typed = true }
         beforeInput = screen
         try pty.write(Array(text.utf8)[...])
     }
@@ -149,6 +155,7 @@ final class InteractiveTerminal: TerminalDelegate {
                 let matched = matches(fresh)
                 // A usage panel can report that the plan is rate limited. A fresh
                 // completion marker means the usage request itself succeeded.
+                if trust == .waiting { try answerTrust(); continue }
                 if !forInput, finish != nil, matched { return }
                 if fresh.contains(where: UsageError.isRateLimitFailure) { throw UsageError.rateLimited }
                 if matched, !forInput || (!closed && pty.applicationControlsInput) { return }
@@ -165,6 +172,51 @@ final class InteractiveTerminal: TerminalDelegate {
         guard updated != screen else { return }
         screen = updated
         changedAt = pty.now
-        if let stop = UsageError.promptBlocker(screen) { throw stop }
+        guard let stop = UsageError.promptBlocker(screen) else { return }
+        guard stop == .folderPrompt else { throw stop }
+        switch trust {
+        case .none where !typed && Self.names(pty.directory, in: screen): trust = .waiting
+        case .waiting, .answering: break
+        default: throw stop
+        }
+    }
+
+    // Choose the option that trusts the folder, remembering it where the CLI offers that, and
+    // confirm only once the CLI shows it selected. Claude's default is "No, exit".
+    private func answerTrust() throws {
+        trust = .answering
+        for _ in 0..<6 {
+            let rows = Self.lines(screen)
+            let options = rows.indices.filter { Self.choice(rows[$0]).prefixMatch(of: /^(yes|no)\b/) != nil }
+            let yes = options.filter { Self.choice(rows[$0]).prefixMatch(of: /^yes\b/) != nil }
+            guard let target = yes.first(where: { Self.choice(rows[$0]).contains("remember") })
+                    ?? yes.first(where: { Self.choice(rows[$0]).contains("trust") }) ?? yes.first,
+                  let selected = options.first(where: { rows[$0].hasPrefix("❯") || rows[$0].hasPrefix(">") })
+            else { break }
+            let up = selected > target
+            let key = selected == target ? "\r" : "\u{1b}" + (terminal.applicationCursor ? "O" : "[") + (up ? "A" : "B")
+            try input(key)
+            try wait(0.15, failure: "The CLI didn’t respond to the folder prompt.") { _ in true }
+            if selected == target {
+                guard UsageError.promptBlocker(screen) != .folderPrompt else { break }
+                trust = .answered
+                return
+            }
+        }
+        throw UsageError.folderPrompt
+    }
+
+    /// An option row without its selection marker or number, such as "yes, i trust this folder".
+    private static func choice(_ row: String) -> String {
+        row.drop { !$0.isLetter }.lowercased()
+    }
+
+    /// Whether the prompt names this folder. Ignore spacing, which wrapping and drawing change.
+    private static func names(_ folder: String, in screen: String) -> Bool {
+        let squeeze = { (text: String) in text.filter { !$0.isWhitespace } }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let names = [folder, URL(fileURLWithPath: folder).resolvingSymlinksInPath().path]
+            + (folder.hasPrefix(home + "/") ? ["~" + folder.dropFirst(home.count)] : [])
+        return names.map(squeeze).contains(where: squeeze(screen).contains)
     }
 }
