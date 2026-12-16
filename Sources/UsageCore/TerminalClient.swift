@@ -25,7 +25,17 @@ public struct TerminalClient: Sendable {
         self.path = path ?? (inherited + defaults).filter { $0.hasPrefix("/") }.joined(separator: ":")
     }
 
-    public func executable(for provider: Provider) -> String? { executable(named: provider.cli) }
+    public func executable(for provider: Provider) -> String? { launcher(for: provider)?.first }
+
+    /// The program and leading arguments that start a provider's CLI. Copilot set up only through
+    /// `gh copilot` starts through gh, which signs it in. Its downloaded copy alone isn't signed in.
+    func launcher(for provider: Provider) -> [String]? {
+        if let file = executable(named: provider.cli) { return [file] }
+        let downloaded = FileManager.default.homeDirectoryForCurrentUser.path + "/.local/share/gh/copilot/copilot"
+        if provider.cli == "copilot", let gh = executable(named: "gh"),
+           FileManager.default.isExecutableFile(atPath: downloaded) { return [gh, "copilot", "--"] }
+        return nil
+    }
 
     public func executable(named cli: String) -> String? {
         for dir in path.split(separator: ":") {
@@ -82,9 +92,9 @@ public struct TerminalClient: Sendable {
     }
 
     private func withTerminal<T>(_ provider: Provider, _ invocation: Invocation, _ body: (PTY) throws -> T) throws -> T {
-        guard let executable = executable(for: provider) else { throw UsageError("\(provider.cli) not found") }
+        guard let launcher = launcher(for: provider) else { throw UsageError("\(provider.cli) not found") }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let args = [executable] + (invocation.args ?? [])
+        let args = launcher + (invocation.args ?? [])
         let env = ["HOME=\(FileManager.default.homeDirectoryForCurrentUser.path)", "PATH=\(path)",
                    "USER=\(NSUserName())", "LOGNAME=\(NSUserName())", "LANG=en_US.UTF-8", "BROWSER=/usr/bin/false",
                    "TMPDIR=\(NSTemporaryDirectory())", "TERM=xterm-256color", "COLORTERM=truecolor",
