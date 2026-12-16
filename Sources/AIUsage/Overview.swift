@@ -38,36 +38,35 @@ struct Overview: View {
         let single = slots.count <= 1 || problem != nil
         let resets = reading.usage?.resets ?? 0
 
-        return HStack(alignment: single ? .center : .top, spacing: 10) {
-            ProviderTile(provider: provider)
-            VStack(alignment: .leading, spacing: single ? 4 : 6) {
-                HStack(spacing: 6) {
-                    Text(provider.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    if resets > 0 && provider.canReset { Chip(resets == 1 ? "1 reset" : "\(resets) resets") }
-                    if reading.busy && reading.usage != nil { ProgressView().controlSize(.mini).help("Checking…") }
-                    Spacer(minLength: 4)
-                    if single { value(slots.first?.meter, problem: problem).font(.system(size: 13, weight: .semibold)) }
-                }
-                .frame(height: 16)
-                if let problem {
-                    PaceBar(fill: 0, tint: .clear, dashed: true)
-                    line(problem.status, problem.fix)
-                } else if single, let slot = slots.first {
-                    bar(slot.meter)
-                    line(status(slot.meter, now: now), refill(slot.meter, now: now))
-                } else {
-                    ForEach(slots, id: \.id) { slot in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(slot.meter?.limit.label ?? Slot.title(slot.id, in: reading.usage))
-                                    .font(.system(size: 11)).foregroundStyle(.secondary)
-                                Spacer()
-                                value(slot.meter, problem: nil).font(.system(size: 12, weight: .semibold))
-                            }
-                            .lineLimit(1).frame(height: 14)
-                            bar(slot.meter)
-                            line(pace(slot.meter, now: now), refill(slot.meter, now: now))
+        // The icon sits in the name's line, so the bars below take the row's full width.
+        return VStack(alignment: .leading, spacing: single ? 4 : 6) {
+            HStack(spacing: 6) {
+                ProviderTile(provider: provider, size: 18)
+                Text(provider.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                if resets > 0 && provider.canReset { Chip(resets == 1 ? "1 reset" : "\(resets) resets") }
+                if reading.busy && reading.usage != nil { ProgressView().controlSize(.mini).help("Checking…") }
+                Spacer(minLength: 4)
+                if single { value(slots.first?.meter, problem: problem).font(.system(size: 13, weight: .semibold)) }
+            }
+            .frame(height: 18)
+            if let problem {
+                PaceBar(fill: 0, tint: .clear, dashed: true)
+                line(problem.status, problem.fix)
+            } else if single, let slot = slots.first {
+                bar(slot.meter)
+                line(status(slot.meter, now: now), refill(slot.meter, now: now))
+            } else {
+                ForEach(slots, id: \.id) { slot in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(slot.meter?.limit.label ?? Slot.title(slot.id, in: reading.usage))
+                                .font(.system(size: 11)).foregroundStyle(.secondary)
+                            Spacer()
+                            value(slot.meter, problem: nil).font(.system(size: 12, weight: .semibold))
                         }
+                        .lineLimit(1).frame(height: 14)
+                        bar(slot.meter)
+                        line(pace(slot.meter, now: now), refill(slot.meter, now: now))
                     }
                 }
             }
