@@ -35,7 +35,9 @@ struct Preferences: Codable {
     /// Providers turned off: not shown and not polled.
     var disabled: Set<String> = []
     /// Windows shown in the menu bar, by provider. Missing or empty: none.
-    var menuBar: [String: Set<String>] = ["claude": [Slot.urgent], "codex": [Slot.urgent]]
+    var menuBar: [String: Set<String>] = [:]
+    /// False until the menu bar has a provider: a first launch pins the first installed one.
+    var menuBarSetUp = false
     /// Windows shown in the overview, by provider. Missing: the most urgent one. Empty: none.
     var overview: [String: Set<String>] = [:]
     var menuBarIcons = true
@@ -55,7 +57,7 @@ struct Preferences: Codable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case order, disabled, menuBar, overview, menuBarIcons, remaining, paceColors, alerts, alertAt, mutedAlerts
+        case order, disabled, menuBar, menuBarSetUp, overview, menuBarIcons, remaining, paceColors, alerts, alertAt, mutedAlerts
         case minutes, shortcut, trustedScripts
         // Earlier versions: a single menu bar choice per provider, and providers hidden from the menu.
         case bar, hidden
@@ -82,6 +84,8 @@ struct Preferences: Codable {
         order = try c.decodeIfPresent([String].self, forKey: .order) ?? d.order
         disabled = try c.decodeIfPresent(Set<String>.self, forKey: .disabled) ?? d.disabled
         menuBar = try c.decodeIfPresent([String: Set<String>].self, forKey: .menuBar) ?? d.menuBar
+        // Settings from before this key already hold the user's menu bar.
+        menuBarSetUp = try c.decodeIfPresent(Bool.self, forKey: .menuBarSetUp) ?? (c.contains(.menuBar) || c.contains(.bar))
         overview = try c.decodeIfPresent([String: Set<String>].self, forKey: .overview) ?? d.overview
         menuBarIcons = try c.decodeIfPresent(Bool.self, forKey: .menuBarIcons) ?? d.menuBarIcons
         remaining = try c.decodeIfPresent(Bool.self, forKey: .remaining) ?? d.remaining
@@ -106,6 +110,7 @@ struct Preferences: Codable {
         try c.encode(order, forKey: .order)
         try c.encode(disabled, forKey: .disabled)
         try c.encode(menuBar, forKey: .menuBar)
+        try c.encode(menuBarSetUp, forKey: .menuBarSetUp)
         try c.encode(overview, forKey: .overview)
         try c.encode(menuBarIcons, forKey: .menuBarIcons)
         try c.encode(remaining, forKey: .remaining)

@@ -27,7 +27,8 @@ import UsageCore
         var width: CGFloat = 0
         var descriptions = [String]()
         var items: [(icon: NSImage?, x: CGFloat, values: [NSAttributedString])] = []
-        for p in store.pinned {
+        // Like the overview, leave out a pinned CLI that isn't installed.
+        for p in store.pinned where store.readings[p.id]?.issue?.hasSuffix("not found") != true {
             let usage = store.readings[p.id]?.usage
             let slots = Slot.limits(store.preferences.menuBarSlots(p.id), in: usage, now: now)
             let labels = slots.map { $0.limit.map { "\($0.percent(remaining: store.preferences.remaining))%" } ?? "–" }
