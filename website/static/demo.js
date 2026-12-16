@@ -150,7 +150,7 @@
         const multi = visible.length > 1
         const amount = (w) => `<b>${percent(w)} ${unit()}</b>`
         return `<button class="mac-row" data-do="detail" data-index="${n}" title="Explore ${t.name} · sample data">
-     ${chip(t.icon)}<span class="readout"><span class="r-name">${t.name}${t.credits ? '<small>1 reset</small>' : ''}${multi ? '' : amount(visible[0])}</span>
+     <span class="readout"><span class="r-name r-head">${chip(t.icon)}${t.name}${t.credits ? '<small>1 reset</small>' : ''}${multi ? '' : amount(visible[0])}</span>
      ${visible.map((w) => `${multi ? `<span class="r-name mini">${w.name}${amount(w)}</span>` : ''}${meter(w)}${numbers(w, false, multi)}`).join('')}</span></button>`
       })
       .join('')
