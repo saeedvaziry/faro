@@ -36,8 +36,11 @@ struct Preferences: Codable {
     var disabled: Set<String> = []
     /// Windows shown in the menu bar, by provider. Missing or empty: none.
     var menuBar: [String: Set<String>] = [:]
-    /// False until the menu bar has a provider: a first launch pins the first installed one.
-    var menuBarSetUp = false
+    /// Whether the menu bar holds the user's choice. Until then, a launch pins the first installed
+    /// provider.
+    var menuBarChosen = false
+    /// What versions before 0.2.0 pinned on every first launch, installed or not.
+    private static let oldDefault: [String: Set<String>] = ["claude": [Slot.urgent], "codex": [Slot.urgent]]
     /// Windows shown in the overview, by provider. Missing: the most urgent one. Empty: none.
     var overview: [String: Set<String>] = [:]
     var menuBarIcons = true
@@ -57,7 +60,7 @@ struct Preferences: Codable {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case order, disabled, menuBar, menuBarSetUp, overview, menuBarIcons, remaining, paceColors, alerts, alertAt, mutedAlerts
+        case order, disabled, menuBar, menuBarChosen, overview, menuBarIcons, remaining, paceColors, alerts, alertAt, mutedAlerts
         case minutes, shortcut, trustedScripts
         // Earlier versions: a single menu bar choice per provider, and providers hidden from the menu.
         case bar, hidden
@@ -84,8 +87,14 @@ struct Preferences: Codable {
         order = try c.decodeIfPresent([String].self, forKey: .order) ?? d.order
         disabled = try c.decodeIfPresent(Set<String>.self, forKey: .disabled) ?? d.disabled
         menuBar = try c.decodeIfPresent([String: Set<String>].self, forKey: .menuBar) ?? d.menuBar
-        // Settings from before this key already hold the user's menu bar.
-        menuBarSetUp = try c.decodeIfPresent(Bool.self, forKey: .menuBarSetUp) ?? (c.contains(.menuBar) || c.contains(.bar))
+        // Settings from before this key saved that default as if chosen. 0.2.0 marked it set up under
+        // another key, which isn't read.
+        if let chosen = try c.decodeIfPresent(Bool.self, forKey: .menuBarChosen) {
+            menuBarChosen = chosen
+        } else {
+            menuBarChosen = menuBar != Self.oldDefault
+            if !menuBarChosen { menuBar = [:] }
+        }
         overview = try c.decodeIfPresent([String: Set<String>].self, forKey: .overview) ?? d.overview
         menuBarIcons = try c.decodeIfPresent(Bool.self, forKey: .menuBarIcons) ?? d.menuBarIcons
         remaining = try c.decodeIfPresent(Bool.self, forKey: .remaining) ?? d.remaining
@@ -110,7 +119,7 @@ struct Preferences: Codable {
         try c.encode(order, forKey: .order)
         try c.encode(disabled, forKey: .disabled)
         try c.encode(menuBar, forKey: .menuBar)
-        try c.encode(menuBarSetUp, forKey: .menuBarSetUp)
+        try c.encode(menuBarChosen, forKey: .menuBarChosen)
         try c.encode(overview, forKey: .overview)
         try c.encode(menuBarIcons, forKey: .menuBarIcons)
         try c.encode(remaining, forKey: .remaining)

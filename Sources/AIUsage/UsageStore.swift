@@ -63,7 +63,7 @@ struct Reading {
         if on { slots.insert(slot) } else { slots.remove(slot) }
         if place == .menuBar {
             preferences.menuBar[id] = slots
-            preferences.menuBarSetUp = true
+            preferences.menuBarChosen = true
         } else { preferences.overview[id] = slots }
         if on, readings[id]?.usage == nil, let p = provider(id) { refresh(p) }
     }
@@ -103,10 +103,10 @@ struct Reading {
     /// Pins the first installed provider. With none, the menu bar shows Faro's icon until one is
     /// installed or chosen.
     private func setUpMenuBar() {
-        guard !preferences.menuBarSetUp,
+        guard !preferences.menuBarChosen,
               let first = enabled.first(where: { client.executable(for: $0) != nil }) else { return }
         if preferences.menuBar.values.allSatisfy(\.isEmpty) { preferences.menuBar = [first.id: [Slot.urgent]] }
-        preferences.menuBarSetUp = true
+        preferences.menuBarChosen = true
     }
 
     /// Puts back the built-in providers whose scripts were deleted.
