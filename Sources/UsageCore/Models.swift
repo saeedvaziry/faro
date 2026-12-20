@@ -100,16 +100,17 @@ public struct Pace: Equatable, Sendable {
         case unknown
         /// At this rate the limit lasts until it refills.
         case under
+        /// Usage is close to an even pace.
+        case even
         /// At this rate the limit runs out before it refills.
         case over
-        /// Runs out within the hour, or 90% or more is used.
-        case critical
         public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
     }
 
-    public static let soon: TimeInterval = 3600
     /// Too little of the window has passed for a forecast to mean anything.
     static let minimumElapsed = 0.05
+    /// Maximum distance from an even pace that still counts as on pace.
+    static let evenTolerance = 0.05
 
     public let state: State
     /// Share of the window that has passed, from 0 to 1.
@@ -121,32 +122,37 @@ public struct Pace: Equatable, Sendable {
         refills = limit.resetDate
         let used = min(max(limit.used, 0), 100) / 100
         guard let refills, let length = limit.length, refills > now else {
-            state = used >= 0.9 ? .critical : .unknown
+            state = .unknown
             elapsed = nil
             runsOut = nil
             return
         }
         let passed = length - refills.timeIntervalSince(now)
         guard passed >= 0 else {
-            state = used >= 0.9 ? .critical : .unknown
+            state = .unknown
             elapsed = nil
             runsOut = nil
             return
         }
         let fraction = passed / length
         elapsed = fraction
+        if used >= 1 {
+            state = .over
+            runsOut = now
+            return
+        }
         guard used > 0, fraction >= Self.minimumElapsed else {
-            state = used >= 0.9 ? .critical : .under
+            state = .under
             runsOut = nil
             return
         }
-        let end = now.addingTimeInterval(passed / used - passed)
-        if used >= 0.9 {
-            state = .critical
-            runsOut = used >= 1 ? now : (end < refills ? end : nil)
-        } else if end < refills {
-            state = end.timeIntervalSince(now) <= Self.soon ? .critical : .over
-            runsOut = end
+        let band = min(Self.evenTolerance, fraction * 0.15)
+        if used > fraction + band {
+            state = .over
+            runsOut = now.addingTimeInterval(passed / used - passed)
+        } else if used >= fraction - band {
+            state = .even
+            runsOut = nil
         } else {
             state = .under
             runsOut = nil

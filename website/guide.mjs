@@ -102,11 +102,11 @@ export function guide() {
       'Pace and alerts',
       `<p>The vertical mark shows where the bar would end if you used the allowance evenly. In <strong>Left</strong> mode, a bar past the mark means you have more than that amount remaining. In <strong>Used</strong> mode, a bar past the mark means you’ve used more.</p>
  ${list([
-   ['<span class="dot green"></span>Green', 'At this pace, your allowance should last until the refill.'],
-   ['<span class="dot amber"></span>Orange', 'At this pace, the allowance will run out before the refill.'],
+   ['<span class="dot green"></span>Green', 'Under pace. At this rate, your allowance should last until the refill.'],
+   ['<span class="dot yellow"></span>Yellow', 'On pace. Usage is tracking close to an even pace across the window.'],
    [
      '<span class="dot red"></span>Red',
-     'At least 90% is used, or Faro expects you to run out within an hour and before the refill.',
+     'Over pace. At this rate, the allowance will run out before the refill, no matter how much time is left.',
    ],
    [
      '<span class="dot gray"></span>Gray',
@@ -114,7 +114,7 @@ export function guide() {
    ],
  ])}
  <p>Faro projects the average rate of use so far. It needs a window length and a future refill time, and waits until at least 5% of the window has elapsed before estimating when you’ll run out.</p>
- <p>Turn on <strong>Alert when a tool will run out</strong> in Settings and allow notifications in macOS. A red bar alone doesn’t trigger this alert. Faro needs a forecast that falls before the refill.</p>
+ <p>Turn on <strong>Alert when a tool will run out</strong> in Settings and allow notifications in macOS. Faro notifies when a limit’s forecast falls before the refill.</p>
  <p>To hear about a fixed level instead, or as well, choose a percentage in <strong>Alert at</strong>. Faro alerts once when a limit reaches it, and again only after the limit drops below it, usually at the refill. To mute one provider, open its settings and turn off <strong>Alerts</strong>.</p>
  <a class="text-link" href="/#tour">Experiment with the pace meter ${i('next')}</a>`,
     ],

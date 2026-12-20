@@ -29,8 +29,8 @@ extension Pace.State {
     var tint: Color {
         switch self {
         case .under: Color(nsColor: .systemGreen)
-        case .over: Color(nsColor: .systemOrange)
-        case .critical: Color(nsColor: .systemRed)
+        case .even: Color(nsColor: .systemYellow)
+        case .over: Color(nsColor: .systemRed)
         case .unknown: Theme.neutralBar
         }
     }
@@ -38,8 +38,8 @@ extension Pace.State {
     var title: String {
         switch self {
         case .under: "Under pace"
+        case .even: "On pace"
         case .over: "Over pace"
-        case .critical: "Runs out soon"
         case .unknown: "No pace"
         }
     }
@@ -67,7 +67,7 @@ struct Meter {
     var tick: Double? { pace.elapsed.map { remaining ? 1 - $0 : $0 } }
     var even: String? { tick.map { "\(Int(($0 * 100).rounded()))% \(unit)" } }
     var tint: Color { colors ? pace.state.tint : Theme.neutralBar }
-    var overPace: Bool { pace.state >= .over && pace.runsOut != nil }
+    var overPace: Bool { pace.state == .over && pace.runsOut != nil }
 
 
     func refills(now: Date) -> String {

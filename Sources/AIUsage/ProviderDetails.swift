@@ -101,6 +101,7 @@ struct ProviderDetails: View {
         }
         switch meter.pace.state {
         case .unknown: return "No refill time"
+        case .even: return "On pace"
         default: return "Lasts until it refills"
         }
     }
