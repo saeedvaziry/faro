@@ -87,21 +87,30 @@
   }
   const duration = (m) =>
     [m >= 60 && Math.floor(m / 60) + 'h', m % 60 > 0 && (m % 60) + 'm'].filter(Boolean).join(' ')
+  function paceState(usedPct, elapsedPct) {
+    if (elapsedPct == null) return 'gray'
+    const used = Math.min(Math.max(usedPct, 0), 100) / 100
+    const fraction = elapsedPct / 100
+    if (used >= 1) return 'red'
+    if (used <= 0 || fraction < 0.05) return 'green'
+    const band = Math.min(0.05, fraction * 0.15)
+    if (used > fraction + band) return 'red'
+    if (used >= fraction - band) return 'yellow'
+    return 'green'
+  }
   function forecast(remaining, elapsed, window) {
     const used = (100 - remaining) / 100
-    const total = used && elapsed / window >= 0.05 ? elapsed / used : Infinity
-    const runsOut = total < window ? Math.floor(total - elapsed) : null
-    const severity =
-      used >= 0.9 || (runsOut !== null && total - elapsed <= 60)
-        ? 'red'
-        : runsOut !== null
-          ? 'orange'
-          : 'green'
+    const fraction = elapsed / window
+    const severity = paceState(100 - remaining, fraction * 100)
+    const total = used && fraction >= 0.05 ? elapsed / used : Infinity
+    const runsOut = severity === 'red' ? (used >= 1 ? 0 : Math.floor(total - elapsed)) : null
     return {
       severity,
       phrase:
         runsOut === null
-          ? 'Lasts until it refills'
+          ? severity === 'yellow'
+            ? 'On pace'
+            : 'Lasts until it refills'
           : runsOut > 0
             ? 'Runs out in ' + duration(runsOut)
             : 'Limit reached',
@@ -118,21 +127,25 @@
     return Array.from(new Set(picks)).map((n) => t.windows[n])
   }
   function meter(w) {
-    const color =
-      !state.prefs.colors || w.elapsed == null ? 'gray' : w.used >= 90 ? 'red' : w.ends ? 'orange' : 'green'
+    const color = !state.prefs.colors || w.elapsed == null ? 'gray' : paceState(w.used, w.elapsed)
     const tick = state.prefs.left ? 100 - w.elapsed : w.elapsed
     return `<span class="meter ${color} ${w.elapsed == null ? 'untimed' : ''}" style="--pct:${percent(w)};--tick:${tick}%" title="${w.elapsed == null ? 'No refill time' : 'Even pace at ' + Math.round(tick) + '% ' + unit()}"><span></span></span>`
   }
   function numbers(w, detail = false, multi = false) {
+    const stateName = paceState(w.used, w.elapsed)
     const outlook = w.ends
       ? 'Runs out in ' + w.ends
       : detail
         ? w.refill
-          ? 'Lasts until it refills'
+          ? stateName === 'yellow'
+            ? 'On pace'
+            : 'Lasts until it refills'
           : 'No refill time'
         : multi
-          ? 'Under pace'
-          : w.name + (w.refill ? ', under pace' : '')
+          ? stateName === 'yellow'
+            ? 'On pace'
+            : 'Under pace'
+          : w.name + (w.refill ? (stateName === 'yellow' ? ', on pace' : ', under pace') : '')
     return `<span class="numbers"><span>${outlook}</span><span>${w.refill ? 'Refills ' + w.refill : ''}</span></span>`
   }
   function heading(title, main = false, hasRefresh = false, withIcon = false) {
@@ -318,7 +331,7 @@
   let step = -1,
     saved
   const tour = [
-    'The menu bar shows weekly usage for Claude Code and Codex. The orange bar warns that Antigravity may run out early.',
+    'The menu bar shows weekly usage for Claude Code and Codex. The red bar warns that Antigravity may run out early.',
     'Claude Code has used 19% of its five-hour allowance and 45% of its weekly one. The small ticks show an even pace.',
     'Turn on 5 hours in the Menu bar column. Faro can show the weekly and five-hour figures side by side.',
   ]
@@ -703,7 +716,7 @@
     slider.style.setProperty('--left', left + '%')
     slider
       .closest('.simulator')
-      .style.setProperty('--meter', { green: '#26aa68', red: '#f25048', orange: '#e88a10' }[severity])
+      .style.setProperty('--meter', { green: '#26aa68', red: '#f25048', yellow: '#e5b800' }[severity])
   }
   slider.addEventListener('input', simulate)
   simulate()

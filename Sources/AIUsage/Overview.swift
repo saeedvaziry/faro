@@ -125,7 +125,11 @@ struct Overview: View {
     private func status(_ meter: Meter?, now: Date) -> String {
         guard let meter else { return "Checking…" }
         if meter.overPace { return pace(meter, now: now) }
-        return meter.pace.state == .under ? "\(meter.limit.label), under pace" : meter.limit.label
+        switch meter.pace.state {
+        case .under: return "\(meter.limit.label), under pace"
+        case .even: return "\(meter.limit.label), on pace"
+        default: return meter.limit.label
+        }
     }
 
     /// With several bars, each already named: how it is going.

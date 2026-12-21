@@ -301,8 +301,8 @@ details:last-child {
 .dot.green {
   background: #24b862;
 }
-.dot.amber {
-  background: #f59919;
+.dot.yellow {
+  background: #e5b800;
 }
 .dot.red {
   background: #f05549;

@@ -49,20 +49,33 @@ private func limit(_ id: String, used: Double, resetsIn: TimeInterval) -> Limit 
 @Test func paceStates() throws {
     // 5-hour window with 3h 8m left: 37% of the time passed, 72% used.
     let fast = limit("5h", used: 72, resetsIn: 11280).pace(at: now)
-    #expect(fast.state == .critical)
+    #expect(fast.state == .over)
     let runsOut = try #require(fast.runsOut)
     #expect(abs(runsOut.timeIntervalSince(now) - 2613) < 60)
 
-    // Weekly window, 17% of the time passed, 41% used: runs out Thursday.
+    // Weekly window, 17% of the time passed, 41% used: over pace even with days left.
     let weekly = limit("weekly", used: 41, resetsIn: 5 * 86400 + 18 * 3600 + 48 * 60).pace(at: now)
     #expect(weekly.state == .over)
+    #expect(weekly.runsOut != nil)
+
+    // Halfway through a 5-hour window: around 50% used is on pace, below is under, above is over.
+    let even = limit("5h", used: 50, resetsIn: 2.5 * 3600).pace(at: now)
+    #expect(even.state == .even && even.runsOut == nil)
+    #expect(limit("5h", used: 53, resetsIn: 2.5 * 3600).pace(at: now).state == .even)
+    #expect(limit("5h", used: 44, resetsIn: 2.5 * 3600).pace(at: now).state == .under)
+    #expect(limit("5h", used: 56, resetsIn: 2.5 * 3600).pace(at: now).state == .over)
 
     #expect(limit("5h", used: 34, resetsIn: 18 * 60).pace(at: now).state == .under)
-    #expect(limit("weekly", used: 92, resetsIn: 86400).pace(at: now).state == .critical)
-    // 90% used but slowly: critical, yet it lasts until the refill.
+    #expect(limit("weekly", used: 92, resetsIn: 86400).pace(at: now).state == .over)
+    // 91% used with 1 hour left in a weekly window is still under pace, regardless of how little is left.
     let slow = limit("weekly", used: 91, resetsIn: 3600).pace(at: now)
-    #expect(slow.state == .critical && slow.runsOut == nil)
+    #expect(slow.state == .under && slow.runsOut == nil)
+    // Reaching 100% before refill is always over pace.
+    let maxed = limit("weekly", used: 100, resetsIn: 3600).pace(at: now)
+    #expect(maxed.state == .over && maxed.runsOut == now)
+    // Without a window length, pace stays unknown even at high usage.
     #expect(limit("session", used: 46, resetsIn: 7200).pace(at: now).state == .unknown)
+    #expect(limit("session", used: 95, resetsIn: 7200).pace(at: now).state == .unknown)
     // Too early in a window to forecast.
     #expect(limit("weekly", used: 3, resetsIn: 7 * 86400 - 3600).pace(at: now).state == .under)
 }

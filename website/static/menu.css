@@ -8,7 +8,7 @@
   --slot: #222c391c;
   --dot: #d5eafa;
   --green: #41ae47;
-  --orange: #f08b25;
+  --yellow: #e5b800;
   --red: #f24846;
   --glass: linear-gradient(155deg, #f9fbffc9, #e9f1f8aa);
   --bar: #d6effda1;
@@ -36,7 +36,7 @@
   --slot: #ffffff20;
   --dot: #26324e;
   --green: #57c951;
-  --orange: #fa902c;
+  --yellow: #ffd426;
   --red: #ff6961;
   --glass: linear-gradient(157deg, #364c67c9, #455c7199);
   --bar: #17263d82;
@@ -351,8 +351,8 @@
 .green {
   --fill: var(--green);
 }
-.orange {
-  --fill: var(--orange);
+.yellow {
+  --fill: var(--yellow);
 }
 .red {
   --fill: var(--red);
