@@ -227,6 +227,26 @@ private let submittedUsage = menu + #"""
     }
 }
 
+// Claude's fullscreen TUI moves the cursor over blank cells instead of printing spaces.
+@Test func menuSpacedByCursorMoves() async throws {
+    let claude = try builtin("claude")
+    try await fixture(raw + #"""
+        printf '\033[?1049h\033[2J\033[HReady'
+        expect '/'
+        printf '\033[2J\033[H❯ /code-review\033[16CReview the diff\r\n❯ /'
+        expect usag
+        printf '\033[2J\033[H❯ /usage\033[22CPlan usage\r\n❯ /usag'
+        expect e
+        printf 'e'
+        expect '\r'
+        printf '\033[2J\033[HCurrent session\r\n███ 34%% used\r\n'
+        sleep 1
+        """#, name: "claude") { client in
+        let result = try await client.fetch(claude)
+        #expect(result.limits.first?.percent(remaining: false) == 34)
+    }
+}
+
 @Test func kernelEchoIsNotReadiness() async throws {
     let claude = try builtin("claude")
     try await fixture(#"""

@@ -183,7 +183,8 @@ final class InteractiveTerminal: TerminalDelegate {
         if cursorShown, rows.indices.contains(cursor.y), let line = terminal.getLine(row: cursor.y) {
             rows[cursor.y] = line.translateToString(endCol: cursor.x)
         }
-        let asTyped = rows.joined(separator: "\n")
+        // Cells a CLI skipped over read as NUL. Claude's fullscreen TUI spaces its menu that way.
+        let asTyped = rows.joined(separator: "\n").replacingOccurrences(of: "\0", with: " ")
         guard updated != screen || asTyped != typedScreen else { return }
         screen = updated
         typedScreen = asTyped
